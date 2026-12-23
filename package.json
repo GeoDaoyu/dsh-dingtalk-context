@@ -1,7 +1,7 @@
 {
   "name": "dsh-dingtalk-context",
   "version": "0.1.0",
-  "description": "A \"DingTalk context\" button in the DSH composer; clicking sends a fixed instruction into the current conversation so the session's agent reads the latest merged chat record from the DingTalk group DSH 任务上下文 through the installed DingTalk plugin.",
+  "description": "A \"DingTalk context\" button in the DSH composer; clicking opens a confirmation, and confirming sends a fixed instruction into the current conversation so the session's agent reads the latest merged chat record from the DingTalk group DSH 任务上下文 through the installed DingTalk plugin.",
   "type": "module",
   "icon": "icon.svg",
   "author": "geodaoyu",

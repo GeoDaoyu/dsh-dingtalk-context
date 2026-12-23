@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "DingTalk context",
-    "description": "A context-injection glyph and its \"DingTalk context\" label in the composer tool row. Clicking sends a fixed instruction into the current conversation so the session's agent reads the latest merged chat record from the DingTalk group DSH 任务上下文 through the installed DingTalk plugin, uses it as context, and continues. The plugin itself does not read DingTalk messages or call dws; the composer draft, references and attachments stay unchanged. A click while the agent is working queues the message; the entry appears in new and existing conversations, and its label collapses to the glyph in a narrow composer. Requires DSH 0.3.0-rc.2 or later, an installed and signed-in DingTalk plugin, and a private DingTalk group named DSH 任务上下文 (edit the instruction text for another group name).",
+    "description": "A context-injection glyph and its \"DingTalk context\" label in the composer tool row. Clicking opens a confirmation; confirming sends a fixed instruction into the current conversation so the session's agent reads the latest merged chat record from the DingTalk group DSH 任务上下文 through the installed DingTalk plugin, uses it as context, and continues. The plugin itself does not read DingTalk messages or call dws; the composer draft, references and attachments stay unchanged. A click while the agent is working queues the message; the entry appears in new and existing conversations, and its label collapses to the glyph in a narrow composer. Requires DSH 0.3.0-rc.2 or later, an installed and signed-in DingTalk plugin, and a private DingTalk group named DSH 任务上下文 (update the instruction and other copy for another group name).",
     "detail": "README.en.md"
   }
 }

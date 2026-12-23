@@ -1,12 +1,12 @@
 /**
  * dsh-dingtalk-context — browser half.
  *
- * A DingTalk context button in the composer tool row. Clicking it sends one
- * fixed instruction into the current Session through the Session face
- * (`binding.session.prompt` with the `queue` intent), so the agent reads the
- * latest merged chat record from the DingTalk group DSH 任务上下文 as task
- * context. The
- * plugin itself never calls dws; the installed DingTalk plugin does the reading.
+ * A DingTalk context button in the composer tool row. Clicking it opens a
+ * confirmation; confirming sends one fixed instruction into the current
+ * Session through the Session face (`binding.session.prompt` with the `queue`
+ * intent), so the agent reads the latest merged chat record from the DingTalk
+ * group DSH 任务上下文 as task context. The plugin itself never calls dws; the
+ * installed DingTalk plugin does the reading.
  *
  * Placement follows the public slot contract only:
  *   - `conversation.input.left`  composer tool row, after the mode chips
@@ -23,16 +23,21 @@ window.__ModuleLoader__.load({
     const NAME = 'dsh-dingtalk-context'
     const NS = 'dingtalkContext'
 
-    /* The exact instruction each click sends. Editing this text changes the
-       group name and the request; nothing else in the plugin depends on it. */
+    /* The exact instruction each confirmation sends. The group name also
+       appears in the tooltips and confirmation copy below, both READMEs, and
+       the plugin metadata; keep them in sync when changing groups. */
     const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
 
-    /* A second click before the first message settles would send twice; the
-       session round-trip can be short enough to land inside one double-click. */
+    /* A second accepted send before the first message settles would send
+       twice; keep a short cooldown between prompt calls. */
     const COOLDOWN_MS = 600
 
-    /* An error stays visible briefly; the next click clears it earlier. */
+    /* An error stays visible briefly; opening the confirmation clears it. */
     const ERROR_MS = 4000
+
+    /* The confirmation dialog stays inside the viewport and above its trigger. */
+    const CONFIRM_WIDTH = 280
+    const CONFIRM_MARGIN = 8
 
     /** Human text for one Remote failure or thrown error. */
     function failureText(error) {
@@ -45,7 +50,11 @@ window.__ModuleLoader__.load({
 
     const zh = {
       trigger: '钉钉上下文',
-      'trigger.tooltip': '读取钉钉群「DSH 任务上下文」里最新的合并转发，作为当前任务的上下文',
+      'trigger.tooltip': '读取钉钉群「DSH 任务上下文」里最新的合并转发，作为当前任务的上下文（发送前确认）',
+      'confirm.title': '发送钉钉上下文？',
+      'confirm.body': '读取钉钉群「DSH 任务上下文」里最新的合并转发，并发送到当前会话。',
+      'confirm.cancel': '取消',
+      'confirm.send': '发送',
       sending: '正在发送…',
       'error.send': '发送失败，请重试',
       'error.session': '当前会话不可用',
@@ -53,7 +62,11 @@ window.__ModuleLoader__.load({
 
     const en = {
       trigger: 'DingTalk context',
-      'trigger.tooltip': 'Read the latest merged chat record from the DingTalk group DSH 任务上下文 as context',
+      'trigger.tooltip': 'Read the latest merged chat record from the DingTalk group DSH 任务上下文 as context (confirm before sending)',
+      'confirm.title': 'Send DingTalk context?',
+      'confirm.body': 'Read the latest merged chat record from the DingTalk group DSH 任务上下文 and send it to this conversation.',
+      'confirm.cancel': 'Cancel',
+      'confirm.send': 'Send',
       sending: 'Sending…',
       'error.send': 'Could not send, please retry',
       'error.session': 'This conversation is unavailable',
@@ -102,7 +115,84 @@ window.__ModuleLoader__.load({
   outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
   outline-offset: 2px;
 }
+.ddc-trigger[aria-expanded='true'] {
+  background: var(--dsw-alias-interactive-bg-hover);
+  color: var(--dsw-alias-label-primary);
+}
 .ddc-trigger[aria-busy='true'] { cursor: progress; }
+.ddc-anchor {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.ddc-confirm {
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 10px);
+  z-index: 60;
+  box-sizing: border-box;
+  width: ${CONFIRM_WIDTH}px;
+  max-width: calc(100vw - ${CONFIRM_MARGIN * 2}px);
+  padding: 12px;
+  border: 0;
+  border-radius: var(--dsw-radius-md);
+  background: var(--dsw-alias-bg-base);
+  box-shadow: var(--dsw-elevation-prominent);
+  color: var(--dsw-alias-label-primary);
+  font-size: 12px;
+  line-height: 18px;
+  text-align: start;
+}
+.ddc-confirm-title {
+  margin: 0 0 4px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.ddc-confirm-body {
+  margin: 0;
+  color: var(--dsw-alias-label-secondary);
+  overflow-wrap: anywhere;
+}
+.ddc-confirm-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.ddc-confirm-button {
+  box-sizing: border-box;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--dsw-radius-sm);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+  cursor: pointer;
+}
+.ddc-confirm-cancel {
+  background: transparent;
+  color: var(--dsw-alias-label-secondary);
+}
+.ddc-confirm-send {
+  background: var(--dsw-alias-button-primary-fill);
+  color: var(--dsw-alias-label-primary-foreground);
+}
+@media (hover: hover) {
+  .ddc-confirm-cancel:hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .ddc-confirm-send:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }
+}
+.ddc-confirm-button:focus-visible {
+  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
+  outline-offset: 2px;
+}
+.ddc-confirm-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.4;
+}
 .ddc-error {
   max-width: 180px;
   overflow: hidden;
@@ -138,15 +228,31 @@ window.__ModuleLoader__.load({
     function DingtalkContextButton({ t, ctx, sessionId }) {
       const [busy, setBusy] = useState(false)
       const [feedback, setFeedback] = useState(undefined)
+      const [confirmOpen, setConfirmOpen] = useState(false)
+      const [confirmShift, setConfirmShift] = useState(0)
       const pending = useRef(false)
       const lastSend = useRef(0)
       const hideTimer = useRef(undefined)
+      const anchorRef = useRef(undefined)
+      const triggerRef = useRef(undefined)
+      const cancelRef = useRef(undefined)
 
       const clearTimer = () => {
         if (hideTimer.current !== undefined) {
           clearTimeout(hideTimer.current)
           hideTimer.current = undefined
         }
+      }
+
+      const positionConfirm = () => {
+        const anchor = anchorRef.current
+        if (anchor === undefined || anchor === null || typeof document === 'undefined') return
+        const rect = anchor.getBoundingClientRect()
+        const viewportWidth = document.documentElement.clientWidth
+        const width = Math.min(CONFIRM_WIDTH, Math.max(0, viewportWidth - CONFIRM_MARGIN * 2))
+        const maxLeft = Math.max(CONFIRM_MARGIN, viewportWidth - width - CONFIRM_MARGIN)
+        const left = Math.min(Math.max(rect.left, CONFIRM_MARGIN), maxLeft)
+        setConfirmShift(left - rect.left)
       }
 
       const showError = (text, detail) => {
@@ -160,19 +266,51 @@ window.__ModuleLoader__.load({
 
       useEffect(() => {
         setFeedback(undefined)
+        setConfirmOpen(false)
         lastSend.current = 0
         clearTimer()
       }, [sessionId])
 
       useEffect(() => clearTimer, [])
 
+      useEffect(() => {
+        if (!confirmOpen) return
+        positionConfirm()
+        cancelRef.current?.focus()
+        const anchor = anchorRef.current
+        const outside = (target) =>
+          anchor !== undefined && anchor !== null && target instanceof Node && !anchor.contains(target)
+        const onPointerDown = (event) => {
+          if (outside(event.target)) setConfirmOpen(false)
+        }
+        const onFocusIn = (event) => {
+          if (event.target === document.body || event.target === document.documentElement) return
+          if (outside(event.target)) setConfirmOpen(false)
+        }
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') return
+          setConfirmOpen(false)
+          triggerRef.current?.focus()
+        }
+        document.addEventListener('pointerdown', onPointerDown, true)
+        document.addEventListener('focusin', onFocusIn)
+        document.addEventListener('keydown', onKeyDown)
+        window.addEventListener('resize', positionConfirm)
+        return () => {
+          document.removeEventListener('pointerdown', onPointerDown, true)
+          document.removeEventListener('focusin', onFocusIn)
+          document.removeEventListener('keydown', onKeyDown)
+          window.removeEventListener('resize', positionConfirm)
+        }
+      }, [confirmOpen])
+
       const send = () => {
         const now = Date.now()
-        if (pending.current || now - lastSend.current < COOLDOWN_MS) return
+        if (pending.current || now - lastSend.current < COOLDOWN_MS) return false
         const binding = sessionId === undefined ? undefined : ctx.sessions.binding(sessionId)
         if (binding === undefined) {
           showError(t('error.session'))
-          return
+          return false
         }
         clearTimer()
         setFeedback(undefined)
@@ -194,19 +332,70 @@ window.__ModuleLoader__.load({
           pending.current = false
           setBusy(false)
         })
+        return true
+      }
+
+      const dismissConfirm = () => {
+        setConfirmOpen(false)
+        triggerRef.current?.focus()
+      }
+
+      const openConfirm = () => {
+        clearTimer()
+        setFeedback(undefined)
+        positionConfirm()
+        setConfirmOpen(true)
+      }
+
+      const toggleConfirm = () => {
+        if (confirmOpen) {
+          setConfirmOpen(false)
+          return
+        }
+        openConfirm()
+      }
+
+      const confirmSend = () => {
+        if (!send()) return
+        dismissConfirm()
       }
 
       return h(React.Fragment, null,
-        h('button', {
-          type: 'button',
-          className: 'ddc-trigger',
-          'aria-label': t('trigger'),
-          'aria-busy': busy || undefined,
-          title: t('trigger.tooltip'),
-          onClick: send,
-        },
-          h(ContextGlyph),
-          h('span', { className: 'ddc-trigger-label' }, busy ? t('sending') : t('trigger'))),
+        h('div', { className: 'ddc-anchor', ref: anchorRef },
+          h('button', {
+            type: 'button',
+            className: 'ddc-trigger',
+            ref: triggerRef,
+            'aria-label': t('trigger'),
+            'aria-haspopup': 'dialog',
+            'aria-expanded': confirmOpen ? 'true' : 'false',
+            'aria-busy': busy || undefined,
+            title: t('trigger.tooltip'),
+            onClick: toggleConfirm,
+          },
+            h(ContextGlyph),
+            h('span', { className: 'ddc-trigger-label' }, busy ? t('sending') : t('trigger'))),
+          confirmOpen ? h('div', {
+            className: 'ddc-confirm',
+            role: 'dialog',
+            'aria-label': t('confirm.title'),
+            style: { left: `${confirmShift}px` },
+          },
+            h('div', { className: 'ddc-confirm-title' }, t('confirm.title')),
+            h('p', { className: 'ddc-confirm-body' }, t('confirm.body')),
+            h('div', { className: 'ddc-confirm-actions' },
+              h('button', {
+                type: 'button',
+                className: 'ddc-confirm-button ddc-confirm-cancel',
+                ref: cancelRef,
+                onClick: dismissConfirm,
+              }, t('confirm.cancel')),
+              h('button', {
+                type: 'button',
+                className: 'ddc-confirm-button ddc-confirm-send',
+                disabled: busy || undefined,
+                onClick: confirmSend,
+              }, t('confirm.send')))) : null),
         feedback === undefined ? null : h('span', {
           className: 'ddc-error',
           role: 'alert',
