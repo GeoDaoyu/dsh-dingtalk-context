@@ -4,7 +4,8 @@
  * A DingTalk context button in the composer tool row. Clicking it sends one
  * fixed instruction into the current Session through the Session face
  * (`binding.session.prompt` with the `queue` intent), so the agent reads the
- * latest merged chat record from the DingTalk DSH group as task context. The
+ * latest merged chat record from the DingTalk group DSH 任务上下文 as task
+ * context. The
  * plugin itself never calls dws; the installed DingTalk plugin does the reading.
  *
  * Placement follows the public slot contract only:
@@ -24,7 +25,7 @@ window.__ModuleLoader__.load({
 
     /* The exact instruction each click sends. Editing this text changes the
        group name and the request; nothing else in the plugin depends on it. */
-    const PROMPT = '用钉钉插件读取钉钉 DSH 群最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
+    const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
 
     /* A second click before the first message settles would send twice; the
        session round-trip can be short enough to land inside one double-click. */
@@ -44,7 +45,7 @@ window.__ModuleLoader__.load({
 
     const zh = {
       trigger: '钉钉上下文',
-      'trigger.tooltip': '读取钉钉 DSH 群最新的合并转发，作为当前任务的上下文',
+      'trigger.tooltip': '读取钉钉群「DSH 任务上下文」里最新的合并转发，作为当前任务的上下文',
       sending: '正在发送…',
       'error.send': '发送失败，请重试',
       'error.session': '当前会话不可用',
@@ -52,7 +53,7 @@ window.__ModuleLoader__.load({
 
     const en = {
       trigger: 'DingTalk context',
-      'trigger.tooltip': 'Read the latest merged chat record from the DingTalk DSH group as context',
+      'trigger.tooltip': 'Read the latest merged chat record from the DingTalk group DSH 任务上下文 as context',
       sending: 'Sending…',
       'error.send': 'Could not send, please retry',
       'error.session': 'This conversation is unavailable',

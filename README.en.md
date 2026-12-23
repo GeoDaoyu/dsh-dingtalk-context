@@ -2,17 +2,17 @@
 
 # DingTalk context · dsh-dingtalk-context
 
-A glyph and its "DingTalk context" label in the composer tool row.
+A context-injection glyph and its "DingTalk context" label in the composer tool row.
 Clicking it sends this fixed instruction into the current conversation:
 
-> Use the DingTalk plugin to read the latest merged chat record from the DingTalk DSH group as context for this task, then continue the current conversation.
+> Use the DingTalk plugin to read the latest merged chat record from the DingTalk group `DSH 任务上下文` as context for this task, then continue the current conversation.
 
-The plugin itself does not read DingTalk. The session's agent uses the installed DingTalk plugin to read the DSH group and bring the merged record back as context.
+The plugin itself does not read DingTalk. The session's agent uses the installed DingTalk plugin to read that group and bring the merged record back as context.
 
 ## Why this plugin
 
 Tasks arrive in DingTalk; the working conversation is already in DSH.
-After forwarding the task's chat record to a personal DSH group, the old workflow still needed a typed read instruction.
+After forwarding the task's chat record to a personal `DSH 任务上下文` group, the old workflow still needed a typed read instruction.
 This button replaces that instruction.
 
 ## Install
@@ -27,10 +27,10 @@ Refresh the page after installing. The glyph and label appear in the composer to
 
 ## Usage
 
-1. In DingTalk, merge-forward the task's chat record to the `DSH` group.
+1. In DingTalk, merge-forward the task's chat record to the `DSH 任务上下文` group.
 2. In DSH, choose the task's workspace and start a new session.
 3. Click "DingTalk context" in the composer.
-4. The session's agent reads the latest merged record from the `DSH` group and continues with it as context.
+4. The session's agent reads the latest merged record from the `DSH 任务上下文` group and continues with it as context.
 
 It works in new and existing conversations. The click does not pass through the composer, so the draft, references, and attachments stay unchanged.
 
@@ -39,7 +39,7 @@ It works in new and existing conversations. The click does not pass through the 
 Edit `PROMPT` at the top of `client.js`:
 
 ```js
-const PROMPT = '用钉钉插件读取钉钉 DSH 群最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
+const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
 ```
 
 Use this text to switch groups or reword the request.
@@ -49,7 +49,7 @@ Use this text to switch groups or reword the request.
 - The plugin sends one text instruction only. It does not read DingTalk messages or call `dws`; the session's DSH and its DingTalk plugin do the reading.
 - The DingTalk plugin must be installed and signed in.
 - Each click sends a real message and costs one model turn. If the agent is running, the message is queued.
-- The group name is `DSH` by default; edit `PROMPT` for another group.
+- The group name is `DSH 任务上下文` by default; edit `PROMPT` for another group.
 - Present in new and existing conversations; the label collapses to the glyph in a narrow composer.
 - A failed send shows a brief inline error with details in a tooltip.
 - Requires DSH 0.3.0-rc.2 or later (0.3.x only).

@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is a DSH 0.3.x Web plugin. It adds a "DingTalk context" button to the composer; one click sends a fixed instruction into the current session so the agent reads the latest merged chat record from the DingTalk DSH group through the installed DingTalk plugin. The Host half is an empty Cordis plugin, with no service or state. There is no build step, runtime dependency, or automated test suite.
+This is a DSH 0.3.x Web plugin. It adds a "DingTalk context" button to the composer; one click sends a fixed instruction into the current session so the agent reads the latest merged chat record from the DingTalk group DSH 任务上下文 through the installed DingTalk plugin. The Host half is an empty Cordis plugin, with no service or state. There is no build step, runtime dependency, or automated test suite.
 
 User-facing behavior and limits live in [README.md](README.md) and [README.en.md](README.en.md). Update both when behavior changes.
 
@@ -8,11 +8,11 @@ User-facing behavior and limits live in [README.md](README.md) and [README.en.md
 
 - Host half `index.js` stays an empty Cordis plugin: no service, no state, no `inject`.
 - Browser half `client.js` is loaded by `window.__ModuleLoader__.load` and registers only the public `conversation.input.left` slot. It uses `ctx.slots`, `ctx.locale`, and `ctx.sessions.binding(sessionId).session.prompt(..., 'queue')`; keep sending on that normal session path.
-- The fixed instruction lives in `PROMPT`. It must ask the session to use the DingTalk plugin to read the latest merged chat record from the DSH group as context. The plugin must not call `dws` or read DingTalk itself; the installed DingTalk plugin does that work inside the conversation.
+- The fixed instruction lives in `PROMPT`. It must ask the session to use the DingTalk plugin to read the latest merged chat record from the DSH 任务上下文 group as context. The plugin must not call `dws` or read DingTalk itself; the installed DingTalk plugin does that work inside the conversation.
 - Do not hide the entry in a blank session. The button is meant to start a new conversation from a forwarded task as well as continue an existing one.
 - Preserve the 600 ms send cooldown, the 28px trigger height, the label collapse point, the composer draft unchanged on send, and the host `--dsw-*` tokens. Keep the inline error feedback and its role/alert behavior.
 - An action id is also its translation key. The label and tooltip live in the `zh` and `en` dictionaries in `client.js`; the Plugins page title and description live in `locale/zh.json` and `locale/en.json`. Keep both languages in sync with the prompt and behavior.
-- The prompt mentions the group name `DSH`. Changing the group name, or the request text, means changing `PROMPT` and both READMEs. Do not add a second copy of the instruction elsewhere.
+- The prompt mentions the group name `DSH 任务上下文`. Changing the group name, or the request text, means changing `PROMPT` and both READMEs. Do not add a second copy of the instruction elsewhere.
 
 ## Verify
 
@@ -21,7 +21,7 @@ node --check index.js
 node --check client.js
 ```
 
-There is no test runner. With the plugin linked into DSH Web, refresh the page and check both a new and an existing conversation: the button appears in the composer row, clicking it sends the fixed instruction into the queue, the draft, references and attachments stay unchanged, and being in a narrow composer leaves only the glyph. The real read path needs the DingTalk plugin signed in and a merged chat record in the DSH group; when the send fails, check the inline error and its detail tooltip. When README and source disagree, fix the README.
+There is no test runner. With the plugin linked into DSH Web, refresh the page and check both a new and an existing conversation: the button appears in the composer row, clicking it sends the fixed instruction into the queue, the draft, references and attachments stay unchanged, and being in a narrow composer leaves only the glyph. The real read path needs the DingTalk plugin signed in and a merged chat record in the `DSH 任务上下文` group; when the send fails, check the inline error and its detail tooltip. When README and source disagree, fix the README.
 
 ## Commits
 
