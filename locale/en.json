@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "DingTalk context",
+    "description": "A DingTalk glyph and its \"DingTalk context\" label in the composer tool row. Clicking sends a fixed instruction into the current conversation so the session's agent reads the latest merged chat record from the DingTalk DSH group through the installed DingTalk plugin, uses it as context, and continues. The plugin itself does not read DingTalk messages or call dws; the composer draft, references and attachments stay unchanged. A click while the agent is working queues the message; the entry appears in new and existing conversations, and its label collapses to the glyph in a narrow composer. Requires DSH 0.3.0-rc.2 or later, a connected DingTalk plugin, and the group named DSH (edit the instruction text for another group).",
+    "detail": "README.en.md"
+  }
+}
