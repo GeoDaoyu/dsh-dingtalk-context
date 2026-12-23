@@ -15,6 +15,15 @@ Tasks arrive in DingTalk; the working conversation is already in DSH.
 After forwarding the task's chat record to a personal `DSH 任务上下文` group, the old workflow still needed a typed read instruction.
 This button replaces that instruction.
 
+## Prerequisites
+
+Set up two things before using the button.
+
+1. Install, enable, and sign in to the DingTalk plugin (`@deepseek-ai/dsh-dingtalk`) in DSH.
+2. Create a private DingTalk group containing only yourself, named `DSH 任务上下文`. Task chats are merge-forwarded there.
+
+If either prerequisite is missing, the button still sends the instruction, but the session cannot read the context.
+
 ## Install
 
 Choose this directory in **Plugins → Add plugin**. Once published, this also works:
@@ -47,7 +56,6 @@ Use this text to switch groups or reword the request.
 ## Behavior and limits
 
 - The plugin sends one text instruction only. It does not read DingTalk messages or call `dws`; the session's DSH and its DingTalk plugin do the reading.
-- The DingTalk plugin must be installed and signed in.
 - Each click sends a real message and costs one model turn. If the agent is running, the message is queued.
 - The group name is `DSH 任务上下文` by default; edit `PROMPT` for another group.
 - Present in new and existing conversations; the label collapses to the glyph in a narrow composer.

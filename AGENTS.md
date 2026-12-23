@@ -13,6 +13,7 @@ User-facing behavior and limits live in [README.md](README.md) and [README.en.md
 - Preserve the 600 ms send cooldown, the 28px trigger height, the label collapse point, the composer draft unchanged on send, and the host `--dsw-*` tokens. Keep the inline error feedback and its role/alert behavior.
 - An action id is also its translation key. The label and tooltip live in the `zh` and `en` dictionaries in `client.js`; the Plugins page title and description live in `locale/zh.json` and `locale/en.json`. Keep both languages in sync with the prompt and behavior.
 - The prompt mentions the group name `DSH 任务上下文`. Changing the group name, or the request text, means changing `PROMPT` and both READMEs. Do not add a second copy of the instruction elsewhere.
+- Both READMEs state the two prerequisites before usage: the DingTalk plugin (`@deepseek-ai/dsh-dingtalk`) is installed and signed in, and a private DingTalk group named `DSH 任务上下文` exists. Keep that section true if the requirements or group name change.
 
 ## Verify
 
