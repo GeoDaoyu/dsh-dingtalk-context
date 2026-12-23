@@ -115,22 +115,23 @@ window.__ModuleLoader__.load({
 
     /* ----------------------------------------------------------- component */
 
-    /** A speech bubble with a downward arrow: bring the group's context in. */
+    /** The host's context-injection glyph, at the toolbar's stroke weight. */
     function ContextGlyph() {
-      return h('svg', { viewBox: '0 0 16 16', width: 16, height: 16, fill: 'none', 'aria-hidden': 'true' },
+      return h('svg', {
+        viewBox: '0 0 16 16',
+        width: 16,
+        height: 16,
+        fill: 'none',
+        stroke: 'currentColor',
+        'stroke-width': 1.3,
+        'aria-hidden': 'true',
+      },
         h('path', {
-          d: 'M2.6 3.4h10.8v7.2H7.6L4.8 13v-2.4H2.6z',
-          stroke: 'currentColor',
-          'stroke-width': 1.3,
-          'stroke-linejoin': 'round',
+          d: 'M5 2.5H3.5C3.23478 2.5 2.98043 2.60536 2.79289 2.79289C2.60536 2.98043 2.5 3.23478 2.5 3.5V13.5C2.5 13.7652 2.60536 14.0196 2.79289 14.2071C2.98043 14.3946 3.23478 14.5 3.5 14.5H12.5C12.7652 14.5 13.0196 14.3946 13.2071 14.2071C13.3946 14.0196 13.5 13.7652 13.5 13.5V3.5C13.5 3.23478 13.3946 2.98043 13.2071 2.79289C13.0196 2.60536 12.7652 2.5 12.5 2.5H11',
         }),
-        h('path', {
-          d: 'M8 4.8v4.4m0 0L6.5 7.7M8 9.2l1.5-1.5',
-          stroke: 'currentColor',
-          'stroke-width': 1.3,
-          'stroke-linecap': 'round',
-          'stroke-linejoin': 'round',
-        }))
+        h('path', { d: 'M8 0.5V7.5' }),
+        h('path', { d: 'M5.5 5L8 7.5L10.5 5' }),
+        h('path', { d: 'M5.5 11H10.5' }))
     }
 
     function DingtalkContextButton({ t, ctx, sessionId }) {
