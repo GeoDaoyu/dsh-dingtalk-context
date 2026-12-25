@@ -285,6 +285,12 @@ window.__ModuleLoader__.load({
         }
         const onFocusIn = (event) => {
           if (event.target === document.body || event.target === document.documentElement) return
+          // Mobile Safari focuses the composer card (an ancestor of this anchor)
+          // when a tap lands on one of these buttons, because tapping a button
+          // does not focus the button itself. Treating that as focus leaving
+          // the popover unmounts Send between mousedown and mouseup, so the
+          // tap produces no click and nothing is sent.
+          if (anchor !== undefined && anchor !== null && event.target instanceof Node && event.target.contains(anchor)) return
           if (outside(event.target)) setConfirmOpen(false)
         }
         const onKeyDown = (event) => {
