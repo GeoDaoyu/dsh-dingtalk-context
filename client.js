@@ -10,6 +10,10 @@
  *
  * Placement follows the public slot contract only:
  *   - `conversation.input.left`  composer tool row, after the mode chips
+ * The confirmation is a fixed panel portaled to the document body, matching
+ * the git-commit-push and schedule-send composer panels. It closes on an
+ * outside pointerdown, Escape, Cancel, or the trigger toggle; it never closes
+ * on a focus change.
  * The button shows in new and existing sessions, and the composer's draft,
  * references, and attachments are untouched.
  */
@@ -17,8 +21,9 @@ window.__ModuleLoader__.load({
   id: 'dsh-dingtalk-context',
   factory(require) {
     const React = require('react')
+    const { createPortal } = require('react-dom')
     const h = React.createElement
-    const { useEffect, useRef, useState } = React
+    const { useEffect, useLayoutEffect, useRef, useState } = React
 
     const NAME = 'dsh-dingtalk-context'
     const NS = 'dingtalkContext'
@@ -35,9 +40,11 @@ window.__ModuleLoader__.load({
     /* An error stays visible briefly; opening the confirmation clears it. */
     const ERROR_MS = 4000
 
-    /* The confirmation dialog stays inside the viewport and above its trigger. */
+    /* The portaled confirmation keeps a 6px gap to its trigger and an 8px
+       viewport margin. */
     const CONFIRM_WIDTH = 280
     const CONFIRM_MARGIN = 8
+    const CONFIRM_GAP = 6
 
     /** Human text for one Remote failure or thrown error. */
     function failureText(error) {
@@ -120,29 +127,48 @@ window.__ModuleLoader__.load({
   color: var(--dsw-alias-label-primary);
 }
 .ddc-trigger[aria-busy='true'] { cursor: progress; }
-.ddc-anchor {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  flex: none;
-}
 .ddc-confirm {
-  position: absolute;
-  left: 0;
-  bottom: calc(100% + 10px);
-  z-index: 60;
+  position: fixed;
+  z-index: 1100;
+  isolation: isolate;
   box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
   width: ${CONFIRM_WIDTH}px;
   max-width: calc(100vw - ${CONFIRM_MARGIN * 2}px);
   padding: 12px;
-  border: 0;
-  border-radius: var(--dsw-radius-md);
-  background: var(--dsw-alias-bg-base);
+  border: 0.5px solid var(--dsw-alias-border-l4);
+  --dsw-elevation-stroke-color: transparent;
+  border-radius: var(--dsw-radius-lg);
   box-shadow: var(--dsw-elevation-prominent);
   color: var(--dsw-alias-label-primary);
+  font-family: inherit;
   font-size: 12px;
   line-height: 18px;
   text-align: start;
+}
+/* Same layers as the host menu surface and the sibling composer panels: the
+   material paints the translucent fill, and the opaque backing keeps chat text
+   from showing through on touch devices. */
+.ddc-material,
+.ddc-backing {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.ddc-material {
+  z-index: -1;
+  background: var(--dsw-menu-surface-fill);
+  backdrop-filter: var(--dsw-menu-backdrop-filter);
+}
+.ddc-backing {
+  z-index: -2;
+  display: none;
+  background: var(--dsw-alias-bg-base);
+}
+@media (hover: none), (pointer: coarse) {
+  .ddc-backing { display: block; }
 }
 .ddc-confirm-title {
   margin: 0 0 4px;
@@ -229,11 +255,11 @@ window.__ModuleLoader__.load({
       const [busy, setBusy] = useState(false)
       const [feedback, setFeedback] = useState(undefined)
       const [confirmOpen, setConfirmOpen] = useState(false)
-      const [confirmShift, setConfirmShift] = useState(0)
+      const [position, setPosition] = useState(undefined)
       const pending = useRef(false)
       const lastSend = useRef(0)
       const hideTimer = useRef(undefined)
-      const anchorRef = useRef(undefined)
+      const confirmRef = useRef(undefined)
       const triggerRef = useRef(undefined)
       const cancelRef = useRef(undefined)
 
@@ -242,17 +268,6 @@ window.__ModuleLoader__.load({
           clearTimeout(hideTimer.current)
           hideTimer.current = undefined
         }
-      }
-
-      const positionConfirm = () => {
-        const anchor = anchorRef.current
-        if (anchor === undefined || anchor === null || typeof document === 'undefined') return
-        const rect = anchor.getBoundingClientRect()
-        const viewportWidth = document.documentElement.clientWidth
-        const width = Math.min(CONFIRM_WIDTH, Math.max(0, viewportWidth - CONFIRM_MARGIN * 2))
-        const maxLeft = Math.max(CONFIRM_MARGIN, viewportWidth - width - CONFIRM_MARGIN)
-        const left = Math.min(Math.max(rect.left, CONFIRM_MARGIN), maxLeft)
-        setConfirmShift(left - rect.left)
       }
 
       const showError = (text, detail) => {
@@ -273,40 +288,65 @@ window.__ModuleLoader__.load({
 
       useEffect(() => clearTimer, [])
 
+      // Place the portaled panel against the trigger on every viewport move.
+      // It prefers opening above the composer trigger and falls below only
+      // when above cannot hold it and below can.
+      useLayoutEffect(() => {
+        if (!confirmOpen) {
+          setPosition(undefined)
+          return undefined
+        }
+        const place = () => {
+          const trigger = triggerRef.current
+          const panel = confirmRef.current
+          if (!trigger || !panel) return
+          const rect = trigger.getBoundingClientRect()
+          const width = panel.offsetWidth
+          const height = panel.offsetHeight
+          const above = rect.top - CONFIRM_GAP - CONFIRM_MARGIN
+          const below = window.innerHeight - rect.bottom - CONFIRM_GAP - CONFIRM_MARGIN
+          const openAbove = above >= height || below < height
+          const top = openAbove ? rect.top - CONFIRM_GAP - height : rect.bottom + CONFIRM_GAP
+          setPosition({
+            top: Math.min(
+              Math.max(top, CONFIRM_MARGIN),
+              Math.max(CONFIRM_MARGIN, window.innerHeight - CONFIRM_MARGIN - height),
+            ),
+            left: Math.min(
+              Math.max(rect.left, CONFIRM_MARGIN),
+              Math.max(CONFIRM_MARGIN, window.innerWidth - CONFIRM_MARGIN - width),
+            ),
+          })
+        }
+        place()
+        window.addEventListener('resize', place)
+        window.addEventListener('scroll', place, true)
+        return () => {
+          window.removeEventListener('resize', place)
+          window.removeEventListener('scroll', place, true)
+        }
+      }, [confirmOpen])
+
       useEffect(() => {
         if (!confirmOpen) return
-        positionConfirm()
         cancelRef.current?.focus()
-        const anchor = anchorRef.current
-        const outside = (target) =>
-          anchor !== undefined && anchor !== null && target instanceof Node && !anchor.contains(target)
         const onPointerDown = (event) => {
-          if (outside(event.target)) setConfirmOpen(false)
-        }
-        const onFocusIn = (event) => {
-          if (event.target === document.body || event.target === document.documentElement) return
-          // Mobile Safari focuses the composer card (an ancestor of this anchor)
-          // when a tap lands on one of these buttons, because tapping a button
-          // does not focus the button itself. Treating that as focus leaving
-          // the popover unmounts Send between mousedown and mouseup, so the
-          // tap produces no click and nothing is sent.
-          if (anchor !== undefined && anchor !== null && event.target instanceof Node && event.target.contains(anchor)) return
-          if (outside(event.target)) setConfirmOpen(false)
+          const target = event.target
+          if (target instanceof Node
+            && (triggerRef.current?.contains(target) || confirmRef.current?.contains(target))) return
+          setConfirmOpen(false)
         }
         const onKeyDown = (event) => {
           if (event.key !== 'Escape') return
+          event.stopPropagation()
           setConfirmOpen(false)
           triggerRef.current?.focus()
         }
         document.addEventListener('pointerdown', onPointerDown, true)
-        document.addEventListener('focusin', onFocusIn)
-        document.addEventListener('keydown', onKeyDown)
-        window.addEventListener('resize', positionConfirm)
+        document.addEventListener('keydown', onKeyDown, true)
         return () => {
           document.removeEventListener('pointerdown', onPointerDown, true)
-          document.removeEventListener('focusin', onFocusIn)
-          document.removeEventListener('keydown', onKeyDown)
-          window.removeEventListener('resize', positionConfirm)
+          document.removeEventListener('keydown', onKeyDown, true)
         }
       }, [confirmOpen])
 
@@ -349,7 +389,6 @@ window.__ModuleLoader__.load({
       const openConfirm = () => {
         clearTimer()
         setFeedback(undefined)
-        positionConfirm()
         setConfirmOpen(true)
       }
 
@@ -367,41 +406,45 @@ window.__ModuleLoader__.load({
       }
 
       return h(React.Fragment, null,
-        h('div', { className: 'ddc-anchor', ref: anchorRef },
-          h('button', {
-            type: 'button',
-            className: 'ddc-trigger',
-            ref: triggerRef,
-            'aria-label': t('trigger'),
-            'aria-haspopup': 'dialog',
-            'aria-expanded': confirmOpen ? 'true' : 'false',
-            'aria-busy': busy || undefined,
-            title: t('trigger.tooltip'),
-            onClick: toggleConfirm,
-          },
-            h(ContextGlyph),
-            h('span', { className: 'ddc-trigger-label' }, busy ? t('sending') : t('trigger'))),
-          confirmOpen ? h('div', {
-            className: 'ddc-confirm',
-            role: 'dialog',
-            'aria-label': t('confirm.title'),
-            style: { left: `${confirmShift}px` },
-          },
-            h('div', { className: 'ddc-confirm-title' }, t('confirm.title')),
-            h('p', { className: 'ddc-confirm-body' }, t('confirm.body')),
-            h('div', { className: 'ddc-confirm-actions' },
-              h('button', {
-                type: 'button',
-                className: 'ddc-confirm-button ddc-confirm-cancel',
-                ref: cancelRef,
-                onClick: dismissConfirm,
-              }, t('confirm.cancel')),
-              h('button', {
-                type: 'button',
-                className: 'ddc-confirm-button ddc-confirm-send',
-                disabled: busy || undefined,
-                onClick: confirmSend,
-              }, t('confirm.send')))) : null),
+        h('button', {
+          type: 'button',
+          className: 'ddc-trigger',
+          ref: triggerRef,
+          'aria-label': t('trigger'),
+          'aria-haspopup': 'dialog',
+          'aria-expanded': confirmOpen ? 'true' : 'false',
+          'aria-busy': busy || undefined,
+          title: t('trigger.tooltip'),
+          onClick: toggleConfirm,
+        },
+          h(ContextGlyph),
+          h('span', { className: 'ddc-trigger-label' }, busy ? t('sending') : t('trigger'))),
+        confirmOpen ? createPortal(h('div', {
+          ref: confirmRef,
+          className: 'ddc-confirm',
+          role: 'dialog',
+          'aria-label': t('confirm.title'),
+          style: position === undefined
+            ? { top: -10000, left: -10000 }
+            : { top: position.top, left: position.left },
+        },
+          h('div', { className: 'ddc-material', 'aria-hidden': 'true' }),
+          h('div', { className: 'ddc-backing', 'aria-hidden': 'true' }),
+          h('div', { className: 'ddc-confirm-title' }, t('confirm.title')),
+          h('p', { className: 'ddc-confirm-body' }, t('confirm.body')),
+          h('div', { className: 'ddc-confirm-actions' },
+            h('button', {
+              type: 'button',
+              className: 'ddc-confirm-button ddc-confirm-cancel',
+              ref: cancelRef,
+              onClick: dismissConfirm,
+            }, t('confirm.cancel')),
+            h('button', {
+              type: 'button',
+              className: 'ddc-confirm-button ddc-confirm-send',
+              disabled: busy || undefined,
+              onClick: confirmSend,
+            }, t('confirm.send')))), document.body) : null,
         feedback === undefined ? null : h('span', {
           className: 'ddc-error',
           role: 'alert',
