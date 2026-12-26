@@ -44,10 +44,10 @@ dsh plugin --profile web add dsh-dingtalk-context
 
 ## 想改指令原文
 
-改 `client.js` 顶部的 `PROMPT`：
+改 `src/client/constants.js` 里的 `PROMPT`：
 
 ```js
-const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
+export const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
 ```
 
 改读取说法只改 `PROMPT`；换群名要改 `PROMPT`，并同步 tooltip、确认文案、插件元数据和两个 README。
@@ -65,22 +65,33 @@ const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新
 ## 结构
 
 ```
-index.js          Host 半边：空 apply，不注册任何服务
-client.js         浏览器半边：注册 conversation.input.left 的图标和标签
-cordis.patch.yml  插入一行插件
-locale/{zh,en}.json  插件管理器里的标题和说明
+index.js                Host 半边：空 apply，不注册任何服务
+src/client/index.jsx    浏览器入口：注册 slot、语言包和样式
+src/client/components/  按钮、确认面板与图标
+src/client/styles/      触发按钮和确认面板的 CSS
+src/client/constants.js 固定指令、冷却时间与确认面板尺寸
+src/client/messages.js  zh / en 文案
+src/client/lib/         定位与错误文案工具
+client.js               由 scripts/build.mjs 生成的浏览器 bundle，不要手改
+scripts/build.mjs       esbuild 打包脚本
+test/                   node:test 测试
+cordis.patch.yml        插入一行插件
+locale/{zh,en}.json     插件管理器里的标题和说明
 ```
 
 ## 开发
 
-纯 JavaScript，没有构建步骤。语法检查：
+DSH 的浏览器模块加载器只加载一个 `./client` 文件，所以源码拆在 `src/client`，由 esbuild 打包成 `client.js`。不要直接改 `client.js`。
 
 ```bash
-node --check index.js
-node --check client.js
+npm install
+npm run build     # 生成 client.js
+npm run watch     # 监听 src/client，改动后重新生成
+npm test
+npm run check     # node --check index.js 与 client.js
 ```
 
-本地目录安装是软链接，改完 `client.js` 刷新页面即可看到效果。改 `package.json` 或新增文件需要在插件页重新安装。
+本地目录安装是软链接，改完源码重新 `npm run build`，刷新页面即可看到效果。改 `package.json` 或新增文件需要在插件页重新安装。
 
 ## License
 
