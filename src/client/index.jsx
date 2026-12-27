@@ -1,19 +1,18 @@
 /**
  * Browser entry for dsh-dingtalk-context.
  *
- * Registers the composer button in conversation.input.left. After the user
- * confirms, the button sends one fixed instruction through the current
- * Session's own prompt path so the installed DingTalk plugin reads the group
- * inside the conversation.
+ * Registers the composer menu in conversation.input.left. Each action sends
+ * its fixed instruction through the current Session's own prompt path so the
+ * installed DingTalk plugin works with the group inside the conversation.
  */
-import { DingtalkContextButton } from './components/DingtalkContextButton.jsx'
+import { DingtalkMenu } from './components/DingtalkMenu.jsx'
 import { messages } from './messages.js'
-import confirmStyles from './styles/confirm.css'
+import menuStyles from './styles/menu.css'
 import triggerStyles from './styles/trigger.css'
 
 const NAME = 'dsh-dingtalk-context'
 const NS = 'dingtalkContext'
-const STYLES = `${triggerStyles}\n${confirmStyles}`
+const STYLES = `${triggerStyles}\n${menuStyles}`
 
 /** Mount the plugin stylesheet once for the lifetime of the slot owner. */
 function mountStyles() {
@@ -37,5 +36,5 @@ export function apply(ctx) {
     id: 'dingtalk-context',
     order: 150,
     locale: NS,
-  }, props => <DingtalkContextButton {...props} ctx={ctx} />))
+  }, props => <DingtalkMenu {...props} ctx={ctx} />))
 }

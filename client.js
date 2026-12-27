@@ -32,15 +32,61 @@ __export(index_exports, {
 });
 module.exports = __toCommonJS(index_exports);
 
-// src/client/components/DingtalkContextButton.jsx
-var import_react = require("react");
+// src/client/components/DingtalkMenu.jsx
+var import_react2 = require("react");
 
 // src/client/constants.js
-var PROMPT = "用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。";
 var COOLDOWN_MS = 600;
-var ERROR_MS = 4e3;
-var CONFIRM_MARGIN = 12;
-var CONFIRM_GAP = 6;
+var PANEL_WIDTH = 236;
+var PANEL_GAP = 6;
+var PANEL_MARGIN = 12;
+
+// src/client/hooks/useDingtalkMenuPlacement.js
+var import_react = require("react");
+
+// src/client/lib/placement.js
+function clamp(value, min, max) {
+  return Math.min(Math.max(value, min), Math.max(min, max));
+}
+function placeDingtalkMenu(trigger, panelHeight, viewport) {
+  const aboveSpace = trigger.top - PANEL_GAP - PANEL_MARGIN;
+  const belowSpace = viewport.height - trigger.bottom - PANEL_GAP - PANEL_MARGIN;
+  const openAbove = aboveSpace >= panelHeight || belowSpace < panelHeight;
+  const top = openAbove ? trigger.top - PANEL_GAP - panelHeight : trigger.bottom + PANEL_GAP;
+  return {
+    top: clamp(top, PANEL_MARGIN, viewport.height - PANEL_MARGIN - panelHeight),
+    left: clamp(trigger.left, PANEL_MARGIN, viewport.width - PANEL_MARGIN - PANEL_WIDTH)
+  };
+}
+
+// src/client/hooks/useDingtalkMenuPlacement.js
+function useDingtalkMenuPlacement(open, triggerRef, wrapRef) {
+  const [placement, setPlacement] = (0, import_react.useState)(void 0);
+  (0, import_react.useLayoutEffect)(() => {
+    if (!open) {
+      setPlacement(void 0);
+      return void 0;
+    }
+    const place = () => {
+      const trigger = triggerRef.current;
+      if (trigger === null) return;
+      const wrap = wrapRef.current;
+      setPlacement(placeDingtalkMenu(
+        trigger.getBoundingClientRect(),
+        wrap === null ? 0 : wrap.offsetHeight,
+        { width: window.innerWidth, height: window.innerHeight }
+      ));
+    };
+    place();
+    window.addEventListener("resize", place);
+    window.addEventListener("scroll", place, true);
+    return () => {
+      window.removeEventListener("resize", place);
+      window.removeEventListener("scroll", place, true);
+    };
+  }, [open, triggerRef, wrapRef]);
+  return placement;
+}
 
 // src/client/lib/errors.js
 function failureText(error) {
@@ -51,80 +97,10 @@ function failureText(error) {
   return error === void 0 || error === null ? "" : String(error);
 }
 
-// src/client/lib/placement.js
-function clamp(value, min, max) {
-  return Math.min(Math.max(value, min), Math.max(min, max));
-}
-function placeConfirmPanel(trigger, panel, viewport, gap, margin) {
-  const aboveSpace = trigger.top - gap - margin;
-  const belowSpace = viewport.height - trigger.bottom - gap - margin;
-  const openAbove = aboveSpace >= panel.height || belowSpace < panel.height;
-  const top = openAbove ? trigger.top - gap - panel.height : trigger.bottom + gap;
-  return {
-    top: clamp(top, margin, viewport.height - margin - panel.height),
-    left: clamp(trigger.left, margin, viewport.width - margin - panel.width)
-  };
-}
-
-// src/client/components/ConfirmPopover.jsx
-var import_react_dom = require("react-dom");
-var import_jsx_runtime = require("react/jsx-runtime");
-function ConfirmPopover({
-  t,
-  position,
-  confirmRef,
-  cancelRef,
-  busy,
-  onCancel,
-  onSend
-}) {
-  return (0, import_react_dom.createPortal)(
-    /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
-      "div",
-      {
-        ref: confirmRef,
-        className: "ddc-confirm",
-        role: "dialog",
-        "aria-label": t("confirm.title"),
-        style: position === void 0 ? { top: -1e4, left: -1e4 } : { top: position.top, left: position.left },
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ddc-material", "aria-hidden": "true" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ddc-backing", "aria-hidden": "true" }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "ddc-confirm-title", children: t("confirm.title") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", { className: "ddc-confirm-body", children: t("confirm.body") }),
-          /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { className: "ddc-confirm-actions", children: [
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              "button",
-              {
-                type: "button",
-                className: "ddc-confirm-button ddc-confirm-cancel",
-                ref: cancelRef,
-                onClick: onCancel,
-                children: t("confirm.cancel")
-              }
-            ),
-            /* @__PURE__ */ (0, import_jsx_runtime.jsx)(
-              "button",
-              {
-                type: "button",
-                className: "ddc-confirm-button ddc-confirm-send",
-                disabled: busy || void 0,
-                onClick: onSend,
-                children: t("confirm.send")
-              }
-            )
-          ] })
-        ]
-      }
-    ),
-    document.body
-  );
-}
-
 // src/client/components/ContextGlyph.jsx
-var import_jsx_runtime2 = require("react/jsx-runtime");
+var import_jsx_runtime = require("react/jsx-runtime");
 function ContextGlyph() {
-  return /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+  return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(
     "svg",
     {
       viewBox: "0 0 16 16",
@@ -135,190 +111,280 @@ function ContextGlyph() {
       strokeWidth: 1.3,
       "aria-hidden": "true",
       children: [
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M5 2.5H3.5C3.23478 2.5 2.98043 2.60536 2.79289 2.79289C2.60536 2.98043 2.5 3.23478 2.5 3.5V13.5C2.5 13.7652 2.60536 14.0196 2.79289 14.2071C2.98043 14.3946 3.23478 14.5 3.5 14.5H12.5C12.7652 14.5 13.0196 14.3946 13.2071 14.2071C13.3946 14.0196 13.5 13.7652 13.5 13.5V3.5C13.5 3.23478 13.3946 2.98043 13.2071 2.79289C13.0196 2.60536 12.7652 2.5 12.5 2.5H11" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M8 0.5V7.5" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M5.5 5L8 7.5L10.5 5" }),
-        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("path", { d: "M5.5 11H10.5" })
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5 2.5H3.5C3.23478 2.5 2.98043 2.60536 2.79289 2.79289C2.60536 2.98043 2.5 3.23478 2.5 3.5V13.5C2.5 13.7652 2.60536 14.0196 2.79289 14.2071C2.98043 14.3946 3.23478 14.5 3.5 14.5H12.5C12.7652 14.5 13.0196 14.3946 13.2071 14.2071C13.3946 14.0196 13.5 13.7652 13.5 13.5V3.5C13.5 3.23478 13.3946 2.98043 13.2071 2.79289C13.0196 2.60536 12.7652 2.5 12.5 2.5H11" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M8 0.5V7.5" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5.5 5L8 7.5L10.5 5" }),
+        /* @__PURE__ */ (0, import_jsx_runtime.jsx)("path", { d: "M5.5 11H10.5" })
       ]
     }
   );
 }
 
-// src/client/components/DingtalkContextButton.jsx
+// src/client/components/DingtalkMenuPanel.jsx
+var import_react_dom = require("react-dom");
+
+// src/client/actions.js
+var ACTIONS = [
+  {
+    id: "read",
+    prompt: "用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。"
+  },
+  {
+    id: "return",
+    prompt: "用钉钉插件把当前会话的当前结论发送到钉钉群「DSH 任务上下文」。"
+  }
+];
+
+// src/client/components/DingtalkMenuPanel.jsx
+var import_jsx_runtime2 = require("react/jsx-runtime");
+function DingtalkMenuPanel({
+  t,
+  wrapRef,
+  placement,
+  busy,
+  feedback,
+  onAction,
+  onKeyDown
+}) {
+  const wrapStyle = {
+    left: placement === void 0 ? 0 : placement.left,
+    top: placement === void 0 ? 0 : placement.top,
+    width: PANEL_WIDTH,
+    visibility: placement === void 0 ? "hidden" : "visible"
+  };
+  return (0, import_react_dom.createPortal)(
+    /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { ref: wrapRef, className: "ddc-panel-wrap", style: wrapStyle, children: /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ddc-panel", "data-menu-material": "translucent", children: [
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ddc-material", "aria-hidden": "true" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ddc-backing", "aria-hidden": "true" }),
+      /* @__PURE__ */ (0, import_jsx_runtime2.jsx)(
+        "div",
+        {
+          className: "ddc-menu",
+          role: "menu",
+          "aria-label": t("menu"),
+          "aria-busy": busy || void 0,
+          onKeyDown,
+          children: ACTIONS.map((action) => /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)(
+            "button",
+            {
+              type: "button",
+              role: "menuitem",
+              className: "ddc-item",
+              "aria-disabled": busy ? "true" : void 0,
+              onClick: () => {
+                onAction(action);
+              },
+              children: [
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ddc-item-label", children: t(action.id) }),
+                /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ddc-item-hint", children: t(`${action.id}.hint`) })
+              ]
+            },
+            action.id
+          ))
+        }
+      ),
+      busy ? /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("div", { className: "ddc-status", role: "status", children: t("sending") }) : feedback === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime2.jsxs)("div", { className: "ddc-error", role: "alert", children: [
+        /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { children: feedback.text }),
+        feedback.detail === void 0 || feedback.detail === "" ? null : /* @__PURE__ */ (0, import_jsx_runtime2.jsx)("span", { className: "ddc-error-detail", children: feedback.detail })
+      ] })
+    ] }) }),
+    document.body
+  );
+}
+
+// src/client/components/DingtalkMenu.jsx
 var import_jsx_runtime3 = require("react/jsx-runtime");
-function DingtalkContextButton({ t, ctx, sessionId }) {
-  const [busy, setBusy] = (0, import_react.useState)(false);
-  const [feedback, setFeedback] = (0, import_react.useState)(void 0);
-  const [confirmOpen, setConfirmOpen] = (0, import_react.useState)(false);
-  const [position, setPosition] = (0, import_react.useState)(void 0);
-  const pending = (0, import_react.useRef)(false);
-  const requestRef = (0, import_react.useRef)(0);
-  const lastSend = (0, import_react.useRef)(0);
-  const hideTimer = (0, import_react.useRef)(void 0);
-  const confirmRef = (0, import_react.useRef)(null);
-  const triggerRef = (0, import_react.useRef)(null);
-  const cancelRef = (0, import_react.useRef)(null);
-  const clearTimer = (0, import_react.useCallback)(() => {
-    if (hideTimer.current !== void 0) {
-      clearTimeout(hideTimer.current);
-      hideTimer.current = void 0;
-    }
+function menuItems(wrap) {
+  return wrap === null ? [] : Array.from(wrap.querySelectorAll(".ddc-item"));
+}
+function DingtalkMenu({ t, ctx, sessionId }) {
+  const [open, setOpen] = (0, import_react2.useState)(false);
+  const [busy, setBusy] = (0, import_react2.useState)(false);
+  const [feedback, setFeedback] = (0, import_react2.useState)(void 0);
+  const triggerRef = (0, import_react2.useRef)(null);
+  const wrapRef = (0, import_react2.useRef)(null);
+  const focusedRef = (0, import_react2.useRef)(false);
+  const focusLastRef = (0, import_react2.useRef)(false);
+  const pending = (0, import_react2.useRef)(false);
+  const requestRef = (0, import_react2.useRef)(0);
+  const lastSend = (0, import_react2.useRef)(0);
+  const openRef = (0, import_react2.useRef)(false);
+  openRef.current = open;
+  const placement = useDingtalkMenuPlacement(open, triggerRef, wrapRef);
+  const close = (0, import_react2.useCallback)((refocus) => {
+    openRef.current = false;
+    setOpen(false);
+    focusedRef.current = false;
+    focusLastRef.current = false;
+    setFeedback(void 0);
+    if (refocus === true && triggerRef.current !== null) triggerRef.current.focus();
   }, []);
-  const showError = (0, import_react.useCallback)((text, detail) => {
-    setFeedback({ text, detail });
-    clearTimer();
-    hideTimer.current = setTimeout(() => {
-      hideTimer.current = void 0;
-      setFeedback(void 0);
-    }, ERROR_MS);
-  }, [clearTimer]);
-  (0, import_react.useEffect)(() => {
+  (0, import_react2.useEffect)(() => {
     requestRef.current += 1;
     pending.current = false;
-    setBusy(false);
-    setFeedback(void 0);
-    setConfirmOpen(false);
     lastSend.current = 0;
-    clearTimer();
-  }, [sessionId, clearTimer]);
-  (0, import_react.useEffect)(() => clearTimer, [clearTimer]);
-  (0, import_react.useLayoutEffect)(() => {
-    if (!confirmOpen) {
-      setPosition(void 0);
-      return void 0;
-    }
-    const place = () => {
-      const trigger = triggerRef.current;
-      const panel = confirmRef.current;
-      if (trigger === null || panel === null) return;
-      setPosition(placeConfirmPanel(
-        trigger.getBoundingClientRect(),
-        { width: panel.offsetWidth, height: panel.offsetHeight },
-        { width: window.innerWidth, height: window.innerHeight },
-        CONFIRM_GAP,
-        CONFIRM_MARGIN
-      ));
-    };
-    place();
-    window.addEventListener("resize", place);
-    window.addEventListener("scroll", place, true);
-    return () => {
-      window.removeEventListener("resize", place);
-      window.removeEventListener("scroll", place, true);
-    };
-  }, [confirmOpen]);
-  const dismissConfirm = (0, import_react.useCallback)(() => {
-    setConfirmOpen(false);
-    triggerRef.current?.focus();
-  }, []);
-  (0, import_react.useEffect)(() => {
-    if (!confirmOpen) return void 0;
-    cancelRef.current?.focus();
-    const onPointerDown = (event) => {
+    setBusy(false);
+    close(false);
+  }, [sessionId, close]);
+  (0, import_react2.useLayoutEffect)(() => {
+    if (!open || placement === void 0 || focusedRef.current) return;
+    focusedRef.current = true;
+    const wrap = wrapRef.current;
+    if (wrap === null) return;
+    const items = menuItems(wrap);
+    const target = focusLastRef.current ? items[items.length - 1] : items[0];
+    focusLastRef.current = false;
+    if (target !== void 0) target.focus();
+  }, [open, placement]);
+  (0, import_react2.useEffect)(() => {
+    if (!open) return void 0;
+    const onDown = (event) => {
       const target = event.target;
-      if (target instanceof Node && (triggerRef.current?.contains(target) || confirmRef.current?.contains(target))) return;
-      setConfirmOpen(false);
+      if (triggerRef.current !== null && triggerRef.current.contains(target)) return;
+      if (wrapRef.current !== null && wrapRef.current.contains(target)) return;
+      close(false);
     };
     const onKeyDown = (event) => {
       if (event.key !== "Escape") return;
       event.stopPropagation();
-      dismissConfirm();
+      close(true);
     };
-    document.addEventListener("pointerdown", onPointerDown, true);
+    document.addEventListener("pointerdown", onDown, true);
     document.addEventListener("keydown", onKeyDown, true);
     return () => {
-      document.removeEventListener("pointerdown", onPointerDown, true);
+      document.removeEventListener("pointerdown", onDown, true);
       document.removeEventListener("keydown", onKeyDown, true);
     };
-  }, [confirmOpen, dismissConfirm]);
-  const send = () => {
+  }, [open, close]);
+  const send = (action) => {
     const now = Date.now();
-    if (pending.current || now - lastSend.current < COOLDOWN_MS) return false;
+    if (pending.current || now - lastSend.current < COOLDOWN_MS) return;
     const binding = sessionId === void 0 ? void 0 : ctx.sessions.binding(sessionId);
     if (binding === void 0) {
-      showError(t("error.session"));
-      return false;
+      setFeedback({ text: t("error.session") });
+      return;
     }
-    clearTimer();
-    setFeedback(void 0);
     lastSend.current = now;
     pending.current = true;
     const requestId = ++requestRef.current;
     setBusy(true);
-    binding.session.prompt([{ type: "text", text: PROMPT }], "queue").then(
+    setFeedback(void 0);
+    binding.session.prompt([{ type: "text", text: action.prompt }], "queue").then(
       (result) => {
         if (requestRef.current !== requestId) return;
         if (result !== void 0 && result.ok === false) {
           lastSend.current = 0;
-          showError(t("error.send"), failureText(result.error));
+          if (openRef.current) setFeedback({ text: t("error.send"), detail: failureText(result.error) });
+          return;
         }
+        if (openRef.current) close(true);
       },
       (error) => {
         if (requestRef.current !== requestId) return;
         lastSend.current = 0;
-        showError(t("error.send"), failureText(error));
+        if (openRef.current) setFeedback({ text: t("error.send"), detail: failureText(error) });
       }
     ).finally(() => {
       if (requestRef.current !== requestId) return;
       pending.current = false;
       setBusy(false);
     });
-    return true;
   };
-  const openConfirm = () => {
-    clearTimer();
-    setFeedback(void 0);
-    setConfirmOpen(true);
-  };
-  const toggleConfirm = () => {
-    if (confirmOpen) {
-      setConfirmOpen(false);
+  const onPanelKeyDown = (event) => {
+    if (event.key === "Tab") {
+      if (event.shiftKey) {
+        event.preventDefault();
+        close(true);
+        return;
+      }
+      const focused = document.activeElement;
+      if (focused !== null && focused.classList.contains("ddc-item")) {
+        event.preventDefault();
+        if (focused.getAttribute("aria-disabled") === "true") close(true);
+        else focused.click();
+        return;
+      }
       return;
     }
-    openConfirm();
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    if (busy) return;
+    const items = menuItems(wrapRef.current);
+    const current = items.indexOf(document.activeElement);
+    const delta = event.key === "ArrowDown" ? 1 : -1;
+    let next = current;
+    for (let step = 0; step < items.length; step++) {
+      next = (next + delta + items.length) % items.length;
+      if (items[next].getAttribute("aria-disabled") !== "true") break;
+    }
+    if (next >= 0 && next < items.length) items[next].focus();
   };
-  const confirmSend = () => {
-    if (!send()) return;
-    dismissConfirm();
+  const toggle = () => {
+    if (open) {
+      close(false);
+      return;
+    }
+    focusLastRef.current = false;
+    setFeedback(void 0);
+    setOpen(true);
   };
-  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
-    /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
-      "button",
-      {
-        type: "button",
-        className: "ddc-trigger",
-        ref: triggerRef,
-        "aria-label": t("trigger"),
-        "aria-haspopup": "dialog",
-        "aria-expanded": confirmOpen ? "true" : "false",
-        "aria-busy": busy || void 0,
-        title: t("trigger.tooltip"),
-        onClick: toggleConfirm,
-        children: [
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ContextGlyph, {}),
-          /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "ddc-trigger-label", children: busy ? t("sending") : t("trigger") })
-        ]
+  const onTriggerKeyDown = (event) => {
+    if (open && event.key === "Tab") {
+      event.preventDefault();
+      if (event.shiftKey) {
+        close(true);
+        return;
       }
-    ),
-    confirmOpen ? /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-      ConfirmPopover,
+      const items = menuItems(wrapRef.current);
+      if (items.length > 0) items[0].focus();
+      return;
+    }
+    if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
+    event.preventDefault();
+    const last = event.key === "ArrowUp";
+    if (open) {
+      const items = menuItems(wrapRef.current);
+      const target = last ? items[items.length - 1] : items[0];
+      if (target !== void 0) target.focus();
+      return;
+    }
+    focusLastRef.current = last;
+    setFeedback(void 0);
+    setOpen(true);
+  };
+  const trigger = /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(
+    "button",
+    {
+      ref: triggerRef,
+      type: "button",
+      className: "ddc-trigger",
+      "aria-label": t("trigger"),
+      "aria-haspopup": "menu",
+      "aria-expanded": open,
+      "aria-busy": busy || void 0,
+      "data-open": open ? "" : void 0,
+      title: t("trigger.tooltip"),
+      onClick: toggle,
+      onKeyDown: onTriggerKeyDown,
+      children: [
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(ContextGlyph, {}),
+        /* @__PURE__ */ (0, import_jsx_runtime3.jsx)("span", { className: "ddc-trigger-label", children: t("trigger") })
+      ]
+    }
+  );
+  if (!open) return trigger;
+  return /* @__PURE__ */ (0, import_jsx_runtime3.jsxs)(import_jsx_runtime3.Fragment, { children: [
+    trigger,
+    /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
+      DingtalkMenuPanel,
       {
         t,
-        position,
-        confirmRef,
-        cancelRef,
+        wrapRef,
+        placement,
         busy,
-        onCancel: dismissConfirm,
-        onSend: confirmSend
-      }
-    ) : null,
-    feedback === void 0 ? null : /* @__PURE__ */ (0, import_jsx_runtime3.jsx)(
-      "span",
-      {
-        className: "ddc-error",
-        role: "alert",
-        title: feedback.detail === void 0 || feedback.detail === "" ? void 0 : feedback.detail,
-        children: feedback.text
+        feedback,
+        onAction: send,
+        onKeyDown: onPanelKeyDown
       }
     )
   ] });
@@ -328,40 +394,42 @@ function DingtalkContextButton({ t, ctx, sessionId }) {
 var messages = {
   zh: {
     trigger: "钉钉上下文",
-    "trigger.tooltip": "读取钉钉群「DSH 任务上下文」里最新的合并转发，作为当前任务的上下文（发送前确认）",
-    "confirm.title": "发送钉钉上下文？",
-    "confirm.body": "读取钉钉群「DSH 任务上下文」里最新的合并转发，并发送到当前会话。",
-    "confirm.cancel": "取消",
-    "confirm.send": "发送",
+    "trigger.tooltip": "选一个动作：读取上下文，或返回当前结论到钉钉群",
+    menu: "钉钉动作",
+    read: "读取上下文",
+    "read.hint": "读取群里最新的合并转发，作为当前任务上下文",
+    return: "返回当前结论到钉钉群",
+    "return.hint": "把当前会话的结论发送到「DSH 任务上下文」群",
     sending: "正在发送…",
     "error.send": "发送失败，请重试",
     "error.session": "当前会话不可用"
   },
   en: {
     trigger: "DingTalk context",
-    "trigger.tooltip": "Read the latest merged chat record from the DingTalk group DSH 任务上下文 as context (confirm before sending)",
-    "confirm.title": "Send DingTalk context?",
-    "confirm.body": "Read the latest merged chat record from the DingTalk group DSH 任务上下文 and send it to this conversation.",
-    "confirm.cancel": "Cancel",
-    "confirm.send": "Send",
+    "trigger.tooltip": "Pick an action: read context or send the current conclusion to DingTalk",
+    menu: "DingTalk actions",
+    read: "Read context",
+    "read.hint": "Read the latest merged chat record from DSH 任务上下文 as context",
+    return: "Send conclusion to DingTalk",
+    "return.hint": "Send the current conclusion of this conversation to the DSH 任务上下文 group",
     sending: "Sending…",
     "error.send": "Could not send, please retry",
     "error.session": "This conversation is unavailable"
   }
 };
 
-// src/client/styles/confirm.css
-var confirm_default = ".ddc-confirm {\n  position: fixed;\n  z-index: 1100;\n  isolation: isolate;\n  box-sizing: border-box;\n  display: flex;\n  flex-direction: column;\n  width: 280px;\n  max-width: calc(100vw - 24px);\n  padding: 12px;\n  border: 0.5px solid var(--dsw-alias-border-l4);\n  --dsw-elevation-stroke-color: transparent;\n  border-radius: var(--dsw-radius-lg);\n  box-shadow: var(--dsw-elevation-prominent);\n  color: var(--dsw-alias-label-primary);\n  font-family: inherit;\n  font-size: 12px;\n  line-height: 18px;\n  text-align: start;\n}\n/* Same layers as the host menu surface and the sibling composer panels: the\n   material paints the translucent fill, and the opaque backing keeps chat text\n   from showing through on touch devices. */\n.ddc-material,\n.ddc-backing {\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n}\n.ddc-material {\n  z-index: -1;\n  background: var(--dsw-menu-surface-fill);\n  backdrop-filter: var(--dsw-menu-backdrop-filter);\n}\n.ddc-backing {\n  z-index: -2;\n  display: none;\n  background: var(--dsw-alias-bg-base);\n}\n@media (hover: none), (pointer: coarse) {\n  .ddc-backing { display: block; }\n}\n.ddc-confirm-title {\n  margin: 0 0 4px;\n  font-size: 13px;\n  font-weight: 600;\n  line-height: 20px;\n}\n.ddc-confirm-body {\n  margin: 0;\n  color: var(--dsw-alias-label-secondary);\n  overflow-wrap: anywhere;\n}\n.ddc-confirm-actions {\n  display: flex;\n  justify-content: flex-end;\n  gap: 8px;\n  margin-top: 12px;\n}\n.ddc-confirm-button {\n  box-sizing: border-box;\n  height: 28px;\n  padding: 0 12px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm);\n  font-family: inherit;\n  font-size: 12px;\n  font-weight: 500;\n  line-height: 18px;\n  cursor: pointer;\n}\n.ddc-confirm-cancel {\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n}\n.ddc-confirm-send {\n  background: var(--dsw-alias-button-primary-fill);\n  color: var(--dsw-alias-label-primary-foreground);\n}\n@media (hover: hover) {\n  .ddc-confirm-cancel:hover { background: var(--dsw-alias-interactive-bg-hover); }\n  .ddc-confirm-send:hover:not(:disabled) { background: var(--dsw-alias-button-primary-hover); }\n}\n.ddc-confirm-button:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: 2px;\n}\n.ddc-confirm-button:disabled {\n  cursor: not-allowed;\n  opacity: 0.4;\n}\n";
+// src/client/styles/menu.css
+var menu_default = ".ddc-panel-wrap {\n  position: fixed;\n  z-index: 1100;\n  box-sizing: border-box;\n  max-width: calc(100vw - 24px);\n}\n.ddc-panel {\n  position: relative;\n  isolation: isolate;\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n  box-sizing: border-box;\n  padding: 6px;\n  border-radius: var(--dsw-radius-lg);\n  /* Same l4 card stroke as the DingTalk and schedule-send composer popovers. */\n  --dsw-elevation-stroke-color: var(--dsw-alias-border-l4);\n  box-shadow: var(--dsw-elevation-prominent);\n  color: var(--dsw-alias-label-primary);\n}\n/* Same layers as the host permission menu (ui-primitives MenuSurface): the\n   material paints the translucent menu fill, and the backing is the opaque\n   page color behind it. The host shows that backing only for macOS native\n   vibrancy; touch devices show it too so chat text cannot show through the\n   text-only action rows. */\n.ddc-material,\n.ddc-backing {\n  position: absolute;\n  inset: 0;\n  border-radius: inherit;\n  pointer-events: none;\n}\n.ddc-material {\n  z-index: -1;\n  background: var(--dsw-menu-surface-fill);\n  backdrop-filter: var(--dsw-menu-backdrop-filter);\n}\n.ddc-backing {\n  z-index: -2;\n  display: none;\n  background: var(--dsw-alias-bg-base);\n}\n@media (hover: none), (pointer: coarse) {\n  .ddc-backing { display: block; }\n}\n.ddc-menu {\n  display: flex;\n  flex-direction: column;\n  gap: 2px;\n}\n.ddc-item {\n  display: flex;\n  flex-direction: column;\n  gap: 1px;\n  width: 100%;\n  padding: 7px 8px;\n  border: 0;\n  border-radius: var(--dsw-radius-md);\n  background: transparent;\n  font-family: inherit;\n  text-align: left;\n  cursor: pointer;\n}\n@media (hover: hover) {\n  .ddc-item:hover:not([aria-disabled='true']) { background: var(--dsw-alias-interactive-bg-hover); }\n}\n.ddc-item[aria-disabled='true'] {\n  cursor: default;\n  opacity: 0.5;\n}\n.ddc-item:focus-visible {\n  outline: none;\n  background: var(--dsw-alias-interactive-bg-hover);\n}\n.ddc-item-label {\n  color: var(--dsw-alias-label-primary);\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 20px;\n}\n.ddc-item-hint {\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n}\n.ddc-status {\n  padding: 4px 8px 2px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 12px;\n  line-height: 18px;\n}\n.ddc-error {\n  padding: 4px 8px 2px;\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12px;\n  line-height: 18px;\n  overflow-wrap: anywhere;\n}\n.ddc-error-detail {\n  display: block;\n  margin-top: 2px;\n  color: var(--dsw-alias-label-tertiary);\n  font-size: 11px;\n  line-height: 16px;\n}\n";
 
 // src/client/styles/trigger.css
-var trigger_default = ".ddc-trigger {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  gap: 4px;\n  min-width: 28px;\n  height: 28px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 20px;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.ddc-trigger-label {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n@container (max-width: 460px) {\n  .ddc-trigger { padding: 0 6px; }\n  .ddc-trigger-label { display: none; }\n}\n@media (hover: hover) {\n  .ddc-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n.ddc-trigger:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: 2px;\n}\n.ddc-trigger[aria-expanded='true'] {\n  background: var(--dsw-alias-interactive-bg-hover);\n  color: var(--dsw-alias-label-primary);\n}\n.ddc-trigger[aria-busy='true'] { cursor: progress; }\n\n.ddc-error {\n  max-width: 180px;\n  overflow: hidden;\n  color: var(--dsw-alias-state-error-primary);\n  font-size: 12px;\n  line-height: 18px;\n  text-overflow: ellipsis;\n  white-space: nowrap;\n}\n";
+var trigger_default = ".ddc-trigger {\n  display: inline-flex;\n  align-items: center;\n  justify-content: center;\n  flex: none;\n  gap: 4px;\n  min-width: 28px;\n  height: 28px;\n  padding: 0 8px;\n  border: 0;\n  border-radius: var(--dsw-radius-sm);\n  background: transparent;\n  color: var(--dsw-alias-label-secondary);\n  font-family: inherit;\n  font-size: 13px;\n  font-weight: 500;\n  line-height: 20px;\n  white-space: nowrap;\n  cursor: pointer;\n}\n.ddc-trigger-label {\n  min-width: 0;\n  overflow: hidden;\n  text-overflow: ellipsis;\n}\n@container (max-width: 460px) {\n  .ddc-trigger { padding: 0 6px; }\n  .ddc-trigger-label { display: none; }\n}\n@media (hover: hover) {\n  .ddc-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }\n}\n.ddc-trigger:focus-visible {\n  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));\n  outline-offset: 2px;\n}\n.ddc-trigger[aria-expanded='true'] {\n  background: var(--dsw-alias-interactive-bg-hover);\n  color: var(--dsw-alias-label-primary);\n}\n.ddc-trigger[aria-busy='true'] { cursor: progress; }\n";
 
 // src/client/index.jsx
 var import_jsx_runtime4 = require("react/jsx-runtime");
 var NAME = "dsh-dingtalk-context";
 var NS = "dingtalkContext";
 var STYLES = `${trigger_default}
-${confirm_default}`;
+${menu_default}`;
 function mountStyles() {
   if (typeof document === "undefined") return () => {
   };
@@ -383,7 +451,7 @@ function apply(ctx) {
     id: "dingtalk-context",
     order: 150,
     locale: NS
-  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(DingtalkContextButton, { ...props, ctx })));
+  }, (props) => /* @__PURE__ */ (0, import_jsx_runtime4.jsx)(DingtalkMenu, { ...props, ctx })));
 }
     return module.exports;
   },
