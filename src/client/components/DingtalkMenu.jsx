@@ -93,7 +93,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     const requestId = ++requestRef.current
     setBusy(true)
     setFeedback(undefined)
-    binding.session.prompt([{ type: 'text', text: action.prompt }], 'queue').then(
+    binding.session.prompt([{ type: 'text', text: t(`${action.id}.prompt`) }], 'queue').then(
       (result) => {
         if (requestRef.current !== requestId) return
         if (result !== undefined && result.ok === false) {

@@ -125,14 +125,8 @@ var import_react_dom = require("react-dom");
 
 // src/client/actions.js
 var ACTIONS = [
-  {
-    id: "read",
-    prompt: "用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。"
-  },
-  {
-    id: "return",
-    prompt: "用钉钉插件把当前会话的当前结论发送到钉钉群「DSH 任务上下文」。"
-  }
+  { id: "read" },
+  { id: "return" }
 ];
 
 // src/client/components/DingtalkMenuPanel.jsx
@@ -269,7 +263,7 @@ function DingtalkMenu({ t, ctx, sessionId }) {
     const requestId = ++requestRef.current;
     setBusy(true);
     setFeedback(void 0);
-    binding.session.prompt([{ type: "text", text: action.prompt }], "queue").then(
+    binding.session.prompt([{ type: "text", text: t(`${action.id}.prompt`) }], "queue").then(
       (result) => {
         if (requestRef.current !== requestId) return;
         if (result !== void 0 && result.ok === false) {
@@ -398,8 +392,10 @@ var messages = {
     menu: "钉钉动作",
     read: "读取上下文",
     "read.hint": "读取群里最新的合并转发，作为当前任务上下文",
+    "read.prompt": "用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。",
     return: "返回当前结论到钉钉群",
     "return.hint": "把当前会话的结论发送到「DSH 任务上下文」群",
+    "return.prompt": "用钉钉插件把当前会话的当前结论发送到钉钉群「DSH 任务上下文」。",
     sending: "正在发送…",
     "error.send": "发送失败，请重试",
     "error.session": "当前会话不可用"
@@ -410,8 +406,10 @@ var messages = {
     menu: "DingTalk actions",
     read: "Read context",
     "read.hint": "Read the latest merged chat record from DSH 任务上下文 as context",
+    "read.prompt": "Use the DingTalk plugin to read the latest merged chat record from the DingTalk group DSH 任务上下文 as context for this task, then continue with this conversation.",
     return: "Send conclusion to DingTalk",
     "return.hint": "Send the current conclusion of this conversation to the DSH 任务上下文 group",
+    "return.prompt": "Use the DingTalk plugin to send the current conclusion of this conversation to the DingTalk group DSH 任务上下文.",
     sending: "Sending…",
     "error.send": "Could not send, please retry",
     "error.session": "This conversation is unavailable"
