@@ -2,18 +2,20 @@
 
 # DingTalk context · dsh-dingtalk-context
 
-A context-injection glyph and its "DingTalk context" label in the composer tool row.
-Clicking it opens a confirmation; confirming sends this fixed instruction into the current conversation:
+A "DingTalk context" glyph and its label in the composer tool row.
+Clicking it opens a menu with two actions:
 
-> Use the DingTalk plugin to read the latest merged chat record from the DingTalk group `DSH 任务上下文` as context for this task, then continue the current conversation.
+- **Read context** sends: Use the DingTalk plugin to read the latest merged chat record from the DingTalk group `DSH 任务上下文` as context for this task, then continue with this conversation.
+- **Send conclusion to DingTalk** sends: Use the DingTalk plugin to send the current conclusion of this conversation to the DingTalk group `DSH 任务上下文`.
 
-The plugin itself does not read DingTalk. The session's agent uses the installed DingTalk plugin to read that group and bring the merged record back as context.
+The plugin itself does not read DingTalk messages or call `dws`. The session's agent uses the installed DingTalk plugin to read or send, then brings the result back into the conversation. The menu copy and both prompts have Chinese and English versions that follow the interface language.
 
 ## Why this plugin
 
 Tasks arrive in DingTalk; the working conversation is already in DSH.
 After forwarding the task's chat record to a personal `DSH 任务上下文` group, the old workflow still needed a typed read instruction.
 This button replaces that instruction.
+The same menu also has an action that sends the current conclusion back to the group, without retyping a request.
 
 ## Prerequisites
 
@@ -22,7 +24,7 @@ Set up two things before using the button.
 1. Install, enable, and sign in to the DingTalk plugin (`@deepseek-ai/dsh-dingtalk`) in DSH.
 2. Create a private DingTalk group containing only yourself, named `DSH 任务上下文`. Task chats are merge-forwarded there.
 
-If either prerequisite is missing, the button can still send the instruction, but the session cannot read the context.
+If either prerequisite is missing, the menu can still send an instruction, but the session cannot complete the read or send.
 
 ## Install
 
@@ -38,28 +40,29 @@ Refresh the page after installing. The glyph and label appear in the composer to
 
 1. In DingTalk, merge-forward the task's chat record to the `DSH 任务上下文` group.
 2. In DSH, choose the task's workspace and start a new session.
-3. Click "DingTalk context" in the composer, then "Send" in the confirmation.
-4. The session's agent reads the latest merged record from the `DSH 任务上下文` group and continues with it as context.
+3. Click "DingTalk context" in the composer and choose "Read context". The session's agent reads the latest merged record from the `DSH 任务上下文` group and continues with it as context.
+4. To return the current conclusion, click "DingTalk context" again and choose "Send conclusion to DingTalk". The agent sends the conclusion to the group through the DingTalk plugin.
 
-It works in new and existing conversations. Neither the trigger nor the confirmation passes through the composer, so the draft, references, and attachments stay unchanged.
+It works in new and existing conversations. Neither action passes through the composer, so the draft, references, and attachments stay unchanged. Each action sends a message and costs a model turn; a click while the agent is working queues the message.
 
 ## Change the instruction
 
-Edit `PROMPT` in `src/client/constants.js`:
+Edit the action's `.prompt` in `src/client/messages.js`. `src/client/actions.js` keeps only the two action ids (`read` / `return`); the id also keys its label, hint, and prompt:
 
 ```js
-export const PROMPT = '用钉钉插件读取钉钉群「DSH 任务上下文」里最新的合并转发，作为本次任务的上下文；结合当前会话继续。'
+'read.prompt': 'Use the DingTalk plugin to read the latest merged chat record from the DingTalk group DSH 任务上下文 as context for this task, then continue with this conversation.',
+'return.prompt': 'Use the DingTalk plugin to send the current conclusion of this conversation to the DingTalk group DSH 任务上下文.',
 ```
 
-Reword the request in this text; changing the group name also requires updating this text, the tooltips, confirmation copy, plugin metadata, and both READMEs.
+Change both the `zh` and `en` versions together: Chinese UI sends the Chinese prompt, English UI sends the English one. Changing the group name also requires updating both prompts, the menu copy, plugin metadata, and both READMEs.
 
 ## Behavior and limits
 
-- The plugin sends one text instruction only. It does not read DingTalk messages or call `dws`; the session's DSH and its DingTalk plugin do the reading.
-- The trigger only opens the confirmation; the Send action sends a real message and costs one model turn. Cancel, Escape, or clicking outside closes the confirmation. If the agent is running, the message is queued.
-- The group name is `DSH 任务上下文` by default; edit `PROMPT` and the other copy when switching groups.
+- The plugin sends one text instruction only. It does not read or send DingTalk messages or call `dws`; the session's DSH and its DingTalk plugin do the reading or sending.
+- Clicking "DingTalk context" opens a menu. Choosing "Read context" or "Send conclusion to DingTalk" sends immediately, with no second confirmation, and costs one model turn. The menu stays open with a busy state and disabled actions while sending; success closes it and returns to the conversation, while failure stays in the menu for retry. If the agent is running, the message is queued.
+- The group name is `DSH 任务上下文` by default; edit both prompts and the other copy when switching groups.
 - Present in new and existing conversations; the label collapses to the glyph in a narrow composer.
-- A failed send shows a brief inline error with details in a tooltip.
+- A failed send keeps the error and its details in the menu so you can retry.
 - Requires DSH 0.3.0-rc.2 or later (0.3.x only).
 - Web composer only.
 
@@ -67,11 +70,13 @@ Reword the request in this text; changing the group name also requires updating 
 
 ```
 index.js                Host half: an empty apply, no service or state
+src/client/actions.js   The two action ids
 src/client/index.jsx    Browser entry: registers the slot, dictionaries, and styles
-src/client/components/  Button, confirmation popover, and glyph
-src/client/styles/      Trigger and confirmation CSS
-src/client/constants.js Fixed instruction, cooldown, and confirmation size
-src/client/messages.js  zh / en copy
+src/client/components/  Action menu, menu panel, and glyph
+src/client/styles/      Trigger and menu CSS
+src/client/constants.js Cooldown and menu size
+src/client/messages.js  zh / en copy, including prompts
+src/client/hooks/       Menu placement hook
 src/client/lib/         Placement and error-text helpers
 client.js               Browser bundle generated by scripts/build.mjs; do not edit
 scripts/build.mjs       esbuild bundle script
