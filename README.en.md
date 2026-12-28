@@ -63,7 +63,7 @@ Change both the `zh` and `en` versions together: Chinese UI sends the Chinese pr
 - The group name is `DSH 任务上下文` by default; edit both prompts and the other copy when switching groups.
 - Present in new and existing conversations; the label collapses to the glyph in a narrow composer.
 - A failed send keeps the error and its details in the menu so you can retry.
-- Requires DSH 0.3.0-rc.2 or later (0.3.x only).
+- Requires DSH 0.4.0-rc.1 or later (0.4.x only).
 - Web composer only.
 
 ## Structure

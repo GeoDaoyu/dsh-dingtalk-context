@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This is a DSH 0.3.x Web plugin. It adds a "DingTalk context" action menu to the composer. Its two actions send fixed instructions into the current session: read the latest merged chat record from the DingTalk group DSH 任务上下文 as context, or send the conversation's current conclusion to that group. The installed DingTalk plugin does the actual reading and sending. The Host half is an empty Cordis plugin, with no service or state. The browser source is split under `src/client`; `scripts/build.mjs` (esbuild, a dev dependency only) bundles it into the single `client.js` the DSH loader serves. Unit tests use node:test.
+This is a DSH 0.4.x Web plugin. It adds a "DingTalk context" action menu to the composer. Its two actions send fixed instructions into the current session: read the latest merged chat record from the DingTalk group DSH 任务上下文 as context, or send the conversation's current conclusion to that group. The installed DingTalk plugin does the actual reading and sending. The Host half is an empty Cordis plugin, with no service or state. The browser source is split under `src/client`; `scripts/build.mjs` (esbuild, a dev dependency only) bundles it into the single `client.js` the DSH loader serves. Unit tests use node:test.
 
 User-facing behavior and limits live in [README.md](README.md) and [README.en.md](README.en.md). Update both when behavior changes.
 
