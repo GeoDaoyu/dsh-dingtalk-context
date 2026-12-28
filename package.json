@@ -6,13 +6,13 @@
   "icon": "icon.svg",
   "author": "geodaoyu",
   "license": "MIT",
-  "homepage": "https://github.com/geodaoyu/dsh-dingtalk-context",
+  "homepage": "https://github.com/GeoDaoyu/dsh-dingtalk-context",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/geodaoyu/dsh-dingtalk-context.git"
+    "url": "git+https://github.com/GeoDaoyu/dsh-dingtalk-context.git"
   },
   "bugs": {
-    "url": "https://github.com/geodaoyu/dsh-dingtalk-context/issues"
+    "url": "https://github.com/GeoDaoyu/dsh-dingtalk-context/issues"
   },
   "keywords": [
     "dsh-plugin",
