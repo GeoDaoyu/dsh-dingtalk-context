@@ -51,6 +51,6 @@ test('builds a read prompt from every selected message', () => {
   assert.match(prompt, /发布讨论/u)
   assert.match(prompt, /合并聊天记录/u)
   assert.match(prompt, /m-2/u)
-  assert.match(prompt, /未知发送者/u)
+  assert.doesNotMatch(prompt, /张三/u)
   assert.match(prompt, /无文本预览/u)
 })

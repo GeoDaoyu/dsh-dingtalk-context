@@ -3,7 +3,6 @@ export function buildReadPrompt(t, items) {
   const lines = items.map(item => [
     item.id,
     item.time,
-    item.sender || t('picker.unknownSender'),
     t(`kind.${item.kind}`),
     item.preview || t('picker.noPreview'),
   ].join(' · '))
