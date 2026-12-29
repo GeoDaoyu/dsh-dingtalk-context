@@ -1,6 +1,6 @@
 {
   "name": "dsh-dingtalk-context",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "A \"DingTalk context\" menu in the DSH composer: pick recent messages from the DingTalk group DSH 任务上下文 as context, or send this conversation's conclusion there through the installed DingTalk plugin.",
   "type": "module",
   "icon": "icon.svg",
