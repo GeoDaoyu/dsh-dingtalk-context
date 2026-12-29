@@ -91,9 +91,6 @@ export function DingtalkCandidatesPanel({
             />
             <span className="ddc-candidate-body">
               <span className="ddc-candidate-meta">
-                <span className="ddc-candidate-sender">
-                  {item.sender || t('picker.unknownSender')}
-                </span>
                 {item.time === ''
                   ? null
                   : (
@@ -101,7 +98,9 @@ export function DingtalkCandidatesPanel({
                       {formatCandidateTime(item.time)}
                     </span>
                   )}
-                <span className="ddc-candidate-kind">{t(`kind.${item.kind}`)}</span>
+                <span className="ddc-candidate-kind" data-kind={item.kind}>
+                  {t(`kind.${item.kind}`)}
+                </span>
               </span>
               {item.preview === ''
                 ? null
