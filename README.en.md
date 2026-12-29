@@ -49,7 +49,7 @@ It works in new and existing conversations. Neither action passes through the co
 
 Prompts and interface copy live in `src/client/messages.js`:
 
-- `read.prompt` is the main read instruction, and `read.selected` heads the selected-message list. When sending, the plugin appends each selected message's ID, time, sender, type, and preview.
+- `read.prompt` is the main read instruction, and `read.selected` heads the selected-message list. When sending, the plugin appends each selected message's ID, time, type, and preview.
 - `return.prompt` is the send-conclusion instruction.
 - `picker.*` names the candidate list states and controls; `kind.*` names message kinds.
 
@@ -59,6 +59,7 @@ Prompts and interface copy live in `src/client/messages.js`:
 
 - The Host half only serves candidates: it registers an owner-only read-only route through `webServer`, queries the `DSH 任务上下文` group with the `dws` installed by the DingTalk plugin, and returns bounded metadata and previews for the latest 20 messages. It does not expand selected merged chat records, download files, read selected messages in full, or send DingTalk messages.
 - "Read context" opens the candidate list first. The list only shows the fixed `DSH 任务上下文` group, at most 20 messages, with no group picker, search, or paging. Checking one or more and choosing "Add as context" sends one instruction and costs one model turn; the session's DSH then reads the full content with the DingTalk plugin. Reading and sending still go through the current session and the installed DingTalk plugin.
+- Each candidate row shows a checkbox, the message time, a colored type tag, and an optional preview. The private group contains only you, so the sender name is not shown. Tag colors follow the DSH theme and distinguish merged chat records, forwards, links, files, images, audio, video, and the other kinds.
 - "Send conclusion to DingTalk" sends one instruction immediately after you choose it; it does not open the candidate list.
 - The candidate list has loading, empty, and failure states. A failure stays in the list with its reason and a retry control. While a prompt is being sent, the menu or list stays open, options are disabled, and a status line is shown. Success closes the panel and returns to the conversation; failure can be retried in place.
 - Present in new and existing conversations; the label collapses to the glyph in a narrow composer.
