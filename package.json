@@ -1,7 +1,7 @@
 {
   "name": "dsh-dingtalk-context",
   "version": "0.2.1",
-  "description": "A \"DingTalk context\" action menu in the DSH composer: read the latest merged chat record from the DingTalk group DSH 任务上下文 as context, or send this conversation's current conclusion to that group through the installed DingTalk plugin.",
+  "description": "A \"DingTalk context\" menu in the DSH composer: pick recent messages from the DingTalk group DSH 任务上下文 as context, or send this conversation's conclusion there through the installed DingTalk plugin.",
   "type": "module",
   "icon": "icon.svg",
   "author": "geodaoyu",

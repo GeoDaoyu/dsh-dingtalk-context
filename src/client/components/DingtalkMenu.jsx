@@ -1,39 +1,69 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { CANDIDATE_ROUTE } from '../../shared.js'
 import { COOLDOWN_MS } from '../constants.js'
 import { useDingtalkMenuPlacement } from '../hooks/useDingtalkMenuPlacement.js'
+import { candidateErrorKey, normalizeCandidates } from '../lib/candidates.js'
 import { failureText } from '../lib/errors.js'
+import { buildReadPrompt } from '../lib/readPrompt.js'
 import { ContextGlyph } from './ContextGlyph.jsx'
+import { DingtalkCandidatesPanel } from './DingtalkCandidatesPanel.jsx'
 import { DingtalkMenuPanel } from './DingtalkMenuPanel.jsx'
+
+const IDLE_CANDIDATES = { status: 'idle', items: [], partial: false, error: undefined }
 
 function menuItems(wrap) {
   return wrap === null ? [] : Array.from(wrap.querySelectorAll('.ddc-item'))
 }
 
+function candidateFailure(error) {
+  const raw = error?.detail !== undefined
+    ? error.detail
+    : error?.expected === true
+      ? undefined
+      : error
+  const detail = raw === undefined ? undefined : failureText(raw)
+  return {
+    messageKey: candidateErrorKey(error?.code),
+    detail: detail === '' ? undefined : detail,
+  }
+}
+
 /**
- * The DingTalk context glyph and its action menu, rendered from standard
- * Session slot props.
+ * The DingTalk context glyph, its action menu, and the candidate picker,
+ * rendered from standard Session slot props.
  * @param props - standard Session props, the Client context, and the copy.
  */
 export function DingtalkMenu({ t, ctx, sessionId }) {
   const [open, setOpen] = useState(false)
+  const [view, setView] = useState('actions')
   const [busy, setBusy] = useState(false)
   const [feedback, setFeedback] = useState(undefined)
+  const [candidates, setCandidates] = useState(IDLE_CANDIDATES)
+  const [selected, setSelected] = useState(() => new Set())
   const triggerRef = useRef(null)
   const wrapRef = useRef(null)
-  const focusedRef = useRef(false)
+  const focusViewRef = useRef(undefined)
   const focusLastRef = useRef(false)
   const pending = useRef(false)
   const requestRef = useRef(0)
   const lastSend = useRef(0)
   const openRef = useRef(false)
+  const loadRequestRef = useRef(0)
+  const abortRef = useRef(null)
   openRef.current = open
 
-  const placement = useDingtalkMenuPlacement(open, triggerRef, wrapRef)
+  const placement = useDingtalkMenuPlacement(open, triggerRef, wrapRef, view)
 
   const close = useCallback((refocus) => {
+    loadRequestRef.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
     openRef.current = false
     setOpen(false)
-    focusedRef.current = false
+    setView('actions')
+    setCandidates(IDLE_CANDIDATES)
+    setSelected(new Set())
+    focusViewRef.current = undefined
     focusLastRef.current = false
     setFeedback(undefined)
     if (refocus === true && triggerRef.current !== null) triggerRef.current.focus()
@@ -47,17 +77,27 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     close(false)
   }, [sessionId, close])
 
-  // Opening focuses the first action, or the last one for ArrowUp.
+  useEffect(() => () => {
+    loadRequestRef.current += 1
+    abortRef.current?.abort()
+  }, [])
+
+  // Moving into a panel view focuses its first usable entry once.
   useLayoutEffect(() => {
-    if (!open || placement === undefined || focusedRef.current) return
-    focusedRef.current = true
+    if (!open || placement === undefined || focusViewRef.current === view) return
+    focusViewRef.current = view
     const wrap = wrapRef.current
     if (wrap === null) return
+    if (view === 'candidates') {
+      const dialog = wrap.querySelector('.ddc-panel--picker')
+      if (dialog !== null) dialog.focus()
+      return
+    }
     const items = menuItems(wrap)
     const target = focusLastRef.current ? items[items.length - 1] : items[0]
     focusLastRef.current = false
     if (target !== undefined) target.focus()
-  }, [open, placement])
+  }, [open, view, placement])
 
   useEffect(() => {
     if (!open) return undefined
@@ -80,7 +120,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     }
   }, [open, close])
 
-  const send = (action) => {
+  const sendPrompt = (text) => {
     const now = Date.now()
     if (pending.current || now - lastSend.current < COOLDOWN_MS) return
     const binding = sessionId === undefined ? undefined : ctx.sessions.binding(sessionId)
@@ -93,7 +133,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     const requestId = ++requestRef.current
     setBusy(true)
     setFeedback(undefined)
-    binding.session.prompt([{ type: 'text', text: t(`${action.id}.prompt`) }], 'queue').then(
+    binding.session.prompt([{ type: 'text', text }], 'queue').then(
       (result) => {
         if (requestRef.current !== requestId) return
         if (result !== undefined && result.ok === false) {
@@ -113,6 +153,107 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
       pending.current = false
       setBusy(false)
     })
+  }
+
+  const loadCandidates = () => {
+    abortRef.current?.abort()
+    const controller = new AbortController()
+    abortRef.current = controller
+    const requestId = ++loadRequestRef.current
+    setSelected(new Set())
+    setFeedback(undefined)
+    setCandidates({ status: 'loading', items: [], partial: false, error: undefined })
+    fetch(CANDIDATE_ROUTE, {
+      signal: controller.signal,
+      headers: { accept: 'application/json' },
+    }).then(async (response) => {
+      let body
+      try {
+        body = await response.json()
+      } catch {
+        body = undefined
+      }
+      if (!response.ok) {
+        const error = new Error('candidate request failed')
+        error.code = body?.error?.code
+        error.detail = body?.error?.detail ?? body?.error?.message
+        error.expected = true
+        throw error
+      }
+      if (!Array.isArray(body?.items)) {
+        const error = new Error('candidate response is not a list')
+        error.code = 'invalid-response'
+        error.expected = true
+        throw error
+      }
+      if (loadRequestRef.current !== requestId) return
+      setCandidates({
+        status: 'ready',
+        items: normalizeCandidates(body.items),
+        partial: body.partial === true,
+        error: undefined,
+      })
+    }).catch((error) => {
+      if (controller.signal.aborted || loadRequestRef.current !== requestId) return
+      setCandidates({
+        status: 'error',
+        items: [],
+        partial: false,
+        error: candidateFailure(error),
+      })
+    }).finally(() => {
+      if (loadRequestRef.current === requestId) abortRef.current = null
+    })
+  }
+
+  const openCandidates = () => {
+    if (busy || pending.current) return
+    setFeedback(undefined)
+    setView('candidates')
+    loadCandidates()
+  }
+
+  const refreshCandidates = () => {
+    if (busy || candidates.status === 'loading') return
+    loadCandidates()
+  }
+
+  const backToActions = () => {
+    if (busy) return
+    loadRequestRef.current += 1
+    abortRef.current?.abort()
+    abortRef.current = null
+    setCandidates(IDLE_CANDIDATES)
+    setSelected(new Set())
+    setFeedback(undefined)
+    focusLastRef.current = false
+    setView('actions')
+  }
+
+  const toggleCandidate = (id) => {
+    if (busy || candidates.status !== 'ready') return
+    setSelected((previous) => {
+      const next = new Set(previous)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
+
+  const confirmSelection = () => {
+    if (busy || pending.current || candidates.status !== 'ready') return
+    const items = candidates.items.filter(item => selected.has(item.id))
+    if (items.length === 0) return
+    sendPrompt(buildReadPrompt(t, items))
+  }
+
+  const onAction = (action) => {
+    if (action.id === 'read') {
+      openCandidates()
+      return
+    }
+    if (busy || pending.current) return
+    sendPrompt(t(`${action.id}.prompt`))
   }
 
   const onPanelKeyDown = (event) => {
@@ -139,7 +280,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     const current = items.indexOf(document.activeElement)
     const delta = event.key === 'ArrowDown' ? 1 : -1
     let next = current
-    for (let step = 0; step < items.length; step++) {
+    for (let step = 0; step < items.length; step += 1) {
       next = (next + delta + items.length) % items.length
       if (items[next].getAttribute('aria-disabled') !== 'true') break
     }
@@ -153,6 +294,19 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     setOpen(true)
   }
 
+  const focusOpenPanel = (last) => {
+    const wrap = wrapRef.current
+    if (wrap === null) return
+    if (view === 'candidates') {
+      const dialog = wrap.querySelector('.ddc-panel--picker')
+      if (dialog !== null) dialog.focus()
+      return
+    }
+    const items = menuItems(wrap)
+    const target = last ? items[items.length - 1] : items[0]
+    if (target !== undefined) target.focus()
+  }
+
   const onTriggerKeyDown = (event) => {
     if (open && event.key === 'Tab') {
       event.preventDefault()
@@ -160,17 +314,14 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
         close(true)
         return
       }
-      const items = menuItems(wrapRef.current)
-      if (items.length > 0) items[0].focus()
+      focusOpenPanel(false)
       return
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
     const last = event.key === 'ArrowUp'
     if (open) {
-      const items = menuItems(wrapRef.current)
-      const target = last ? items[items.length - 1] : items[0]
-      if (target !== undefined) target.focus()
+      focusOpenPanel(last)
       return
     }
     focusLastRef.current = last
@@ -186,7 +337,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
       aria-label={t('trigger')}
       aria-haspopup="menu"
       aria-expanded={open}
-      aria-busy={busy || undefined}
+      aria-busy={busy || candidates.status === 'loading' || undefined}
       data-open={open ? '' : undefined}
       title={t('trigger.tooltip')}
       onClick={toggle}
@@ -202,15 +353,33 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
   return (
     <>
       {trigger}
-      <DingtalkMenuPanel
-        t={t}
-        wrapRef={wrapRef}
-        placement={placement}
-        busy={busy}
-        feedback={feedback}
-        onAction={send}
-        onKeyDown={onPanelKeyDown}
-      />
+      {view === 'actions'
+        ? (
+          <DingtalkMenuPanel
+            t={t}
+            wrapRef={wrapRef}
+            placement={placement}
+            busy={busy}
+            feedback={feedback}
+            onAction={onAction}
+            onKeyDown={onPanelKeyDown}
+          />
+        )
+        : (
+          <DingtalkCandidatesPanel
+            t={t}
+            wrapRef={wrapRef}
+            placement={placement}
+            busy={busy}
+            candidates={candidates}
+            selected={selected}
+            feedback={feedback}
+            onToggle={toggleCandidate}
+            onRefresh={refreshCandidates}
+            onBack={backToActions}
+            onConfirm={confirmSelection}
+          />
+        )}
     </>
   )
 }

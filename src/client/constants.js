@@ -3,5 +3,6 @@
 export const COOLDOWN_MS = 600
 
 export const PANEL_WIDTH = 236
+export const PICKER_WIDTH = 320
 export const PANEL_GAP = 6
 export const PANEL_MARGIN = 12

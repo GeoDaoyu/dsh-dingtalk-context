@@ -20,6 +20,11 @@ test('clamps the left edge inside the viewport margin', () => {
   assert.equal(placeDingtalkMenu(trigger, panelHeight, viewport).left, 552)
 })
 
+test('clamps the left edge for a wider candidate panel', () => {
+  const trigger = { left: 700, top: 500, bottom: 528 }
+  assert.equal(placeDingtalkMenu(trigger, panelHeight, viewport, 320).left, 468)
+})
+
 test('clamps to the margin when neither side of the viewport fits the panel', () => {
   const trigger = { left: 0, top: 50, bottom: 78 }
   assert.deepEqual(

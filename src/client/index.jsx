@@ -1,9 +1,9 @@
 /**
  * Browser entry for dsh-dingtalk-context.
  *
- * Registers the composer menu in conversation.input.left. Each action sends
- * its fixed instruction through the current Session's own prompt path so the
- * installed DingTalk plugin works with the group inside the conversation.
+ * Registers the composer menu and candidate picker in
+ * conversation.input.left. Prompt sends use the current Session's own prompt
+ * path so the installed DingTalk plugin reads or sends inside the conversation.
  */
 import { DingtalkMenu } from './components/DingtalkMenu.jsx'
 import { messages } from './messages.js'
