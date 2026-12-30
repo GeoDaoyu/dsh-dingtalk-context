@@ -308,6 +308,14 @@ function clearFailure(error) {
   };
 }
 
+// src/client/lib/menuTab.js
+function menuTabAction({ busy, pending, shiftKey, inItem, disabled }) {
+  if (busy || pending) return "hold";
+  if (shiftKey) return "close";
+  if (!inItem) return "default";
+  return disabled ? "close" : "activate";
+}
+
 // src/client/lib/readPrompt.js
 function buildReadPrompt(t, items) {
   const lines = items.map((item) => [
@@ -1001,23 +1009,33 @@ function DingtalkMenu({ t, ctx, sessionId }) {
   };
   const onPanelKeyDown = (event) => {
     if (event.key === "Tab") {
-      if (event.shiftKey) {
+      const focused = document.activeElement;
+      const tab = menuTabAction({
+        busy,
+        pending: pending.current,
+        shiftKey: event.shiftKey,
+        inItem: focused !== null && focused.classList.contains("ddc-item"),
+        disabled: focused?.getAttribute("aria-disabled") === "true"
+      });
+      if (tab === "hold") {
+        event.preventDefault();
+        return;
+      }
+      if (tab === "close") {
         event.preventDefault();
         close(true);
         return;
       }
-      const focused = document.activeElement;
-      if (focused !== null && focused.classList.contains("ddc-item")) {
+      if (tab === "activate") {
         event.preventDefault();
-        if (focused.getAttribute("aria-disabled") === "true") close(true);
-        else focused.click();
+        focused.click();
         return;
       }
       return;
     }
     if (event.key !== "ArrowDown" && event.key !== "ArrowUp") return;
     event.preventDefault();
-    if (busy) return;
+    if (busy || pending.current) return;
     const items = menuItems(wrapRef.current);
     const current = items.indexOf(document.activeElement);
     const delta = event.key === "ArrowDown" ? 1 : -1;

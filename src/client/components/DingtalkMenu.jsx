@@ -5,6 +5,7 @@ import { useDingtalkMenuPlacement } from '../hooks/useDingtalkMenuPlacement.js'
 import { candidateErrorKey, normalizeCandidates } from '../lib/candidates.js'
 import { clearFailure } from '../lib/clear.js'
 import { failureText } from '../lib/errors.js'
+import { menuTabAction } from '../lib/menuTab.js'
 import { buildReadPrompt } from '../lib/readPrompt.js'
 import { writeClearReport } from '../report.js'
 import { ContextGlyph } from './ContextGlyph.jsx'
@@ -337,24 +338,34 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
 
   const onPanelKeyDown = (event) => {
     if (event.key === 'Tab') {
-      if (event.shiftKey) {
+      const focused = document.activeElement
+      const tab = menuTabAction({
+        busy,
+        pending: pending.current,
+        shiftKey: event.shiftKey,
+        inItem: focused !== null && focused.classList.contains('ddc-item'),
+        disabled: focused?.getAttribute('aria-disabled') === 'true',
+      })
+      if (tab === 'hold') {
+        event.preventDefault()
+        return
+      }
+      if (tab === 'close') {
         event.preventDefault()
         close(true)
         return
       }
       /* Native Menu settles the focused row on Tab; Shift+Tab leaves. */
-      const focused = document.activeElement
-      if (focused !== null && focused.classList.contains('ddc-item')) {
+      if (tab === 'activate') {
         event.preventDefault()
-        if (focused.getAttribute('aria-disabled') === 'true') close(true)
-        else focused.click()
+        focused.click()
         return
       }
       return
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return
     event.preventDefault()
-    if (busy) return
+    if (busy || pending.current) return
     const items = menuItems(wrapRef.current)
     const current = items.indexOf(document.activeElement)
     const delta = event.key === 'ArrowDown' ? 1 : -1
