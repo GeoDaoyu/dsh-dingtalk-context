@@ -63,8 +63,8 @@
   cursor: pointer;
 }
 .ddc-item[aria-disabled='true'] {
-  cursor: default;
-  opacity: 0.5;
+  cursor: not-allowed;
+  opacity: 0.4;
 }
 .ddc-read-card {
   position: relative;
@@ -107,7 +107,7 @@
   width: 22px;
   height: 22px;
   margin-left: 2px;
-  border-radius: 50%;
+  border-radius: var(--dsw-radius-xl);
   background: color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 15%, transparent);
 }
 .ddc-read-arrow > svg {
@@ -121,17 +121,17 @@
   gap: 6px;
   margin-top: auto;
   padding: 5px 8px;
-  border-radius: 999px;
+  border-radius: var(--dsw-radius-xl);
   background: color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 15%, transparent);
   color: color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 92%, transparent);
-  font-size: 10px;
-  line-height: 1;
+  font-size: 11px;
+  line-height: 16px;
   white-space: nowrap;
 }
 .ddc-read-meta-dot {
   width: 5px;
   height: 5px;
-  border-radius: 50%;
+  border-radius: var(--dsw-radius-xl);
   background: currentColor;
   opacity: 0.7;
 }
@@ -140,10 +140,10 @@
     box-shadow: inset 0 0 0 999px var(--dsw-alias-interactive-bg-hover-accent);
   }
 }
-.ddc-read-card:focus-visible:not([aria-disabled='true']) {
+.ddc-read-card:focus-visible {
   outline: none;
   box-shadow:
-    inset 0 0 0 2px var(--dsw-alias-label-primary-foreground),
+    inset 0 0 0 var(--dsw-focus-ring-width) var(--dsw-alias-label-primary-foreground),
     inset 0 0 0 999px var(--dsw-alias-interactive-bg-hover-accent);
 }
 .ddc-finish {
@@ -153,14 +153,14 @@
   justify-content: center;
   width: 150px;
   padding: 0 0 0 6px;
-  border-left: 1px solid var(--dsw-alias-border-l2);
+  border-left: 0.5px solid var(--dsw-alias-border-l2);
 }
 .ddc-finish-item {
   flex: none;
   gap: 6px;
   min-height: 40px;
   padding: 0 6px;
-  border-radius: 9px;
+  border-radius: var(--dsw-radius-sm);
   color: var(--dsw-alias-label-secondary);
   font-size: 12px;
   font-weight: 500;
@@ -180,7 +180,7 @@
     color: var(--dsw-alias-label-primary);
   }
 }
-.ddc-finish-item:focus-visible:not([aria-disabled='true']) {
+.ddc-finish-item:focus-visible {
   outline: none;
   background: var(--dsw-alias-interactive-bg-hover);
   color: var(--dsw-alias-label-primary);
@@ -195,7 +195,7 @@
   .ddc-finish {
     width: 100%;
     padding: 6px 0 0;
-    border-top: 1px solid var(--dsw-alias-border-l2);
+    border-top: 0.5px solid var(--dsw-alias-border-l2);
     border-left: 0;
   }
   .ddc-finish-item {
@@ -280,7 +280,7 @@
   gap: 6px;
   padding-top: 2px;
 }
-.ddc-clear-actions .ddc-button--primary { min-width: 96px; }
+.ddc-clear-actions .ddc-button--primary { min-width: 136px; }
 .ddc-panel--picker:focus { outline: none; }
 .ddc-panel--picker > * { flex: none; }
 .ddc-picker-head {

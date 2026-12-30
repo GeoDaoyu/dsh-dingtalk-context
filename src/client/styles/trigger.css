@@ -8,6 +8,7 @@
   height: 28px;
   padding: 0 8px;
   border: 0;
+  outline: none;
   border-radius: var(--dsw-radius-sm);
   background: transparent;
   color: var(--dsw-alias-label-secondary);
@@ -31,8 +32,7 @@
   .ddc-trigger:hover { background: var(--dsw-alias-interactive-bg-hover); }
 }
 .ddc-trigger:focus-visible {
-  outline: var(--dsw-focus-ring-width) solid var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
-  outline-offset: 2px;
+  box-shadow: 0 0 0 var(--dsw-focus-ring-width) var(--dsw-focus-ring-color, var(--dsw-alias-state-business-primary));
 }
 .ddc-trigger[aria-expanded='true'] {
   background: var(--dsw-alias-interactive-bg-hover);
