@@ -2,7 +2,7 @@
    keep a short cooldown between prompt calls. */
 export const COOLDOWN_MS = 600
 
-export const PANEL_WIDTH = 260
+export const PANEL_WIDTH = 420
 export const PICKER_WIDTH = 320
 export const CONFIRM_WIDTH = 280
 export const PANEL_GAP = 6

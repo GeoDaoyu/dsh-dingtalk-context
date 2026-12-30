@@ -31,6 +31,7 @@ for (const language of ['zh', 'en']) {
       assert.equal(typeof value, 'string', `${language}.${key}`)
       assert.notEqual(value.trim(), '', `${language}.${key}`)
     }
+    assert.equal(typeof messages[language].finish, 'string', `${language}.finish`)
   })
 
   test(`${language} names every candidate kind`, () => {
@@ -52,11 +53,11 @@ test('both languages define the same dictionary keys', () => {
   assert.deepEqual(Object.keys(messages.en).sort(), Object.keys(messages.zh).sort())
 })
 
-test('the menu leads with reading and keeps the other two actions secondary', () => {
+test('the menu leads with reading and keeps return and clear as equal peers', () => {
   assert.deepEqual(ACTIONS.map(action => [action.id, action.emphasis]), [
     ['read', 'primary'],
-    ['return', 'secondary'],
-    ['clear', 'quiet'],
+    ['return', 'peer'],
+    ['clear', 'peer'],
   ])
   assert.equal(ACTIONS.find(action => action.id === 'read').submits, 'prompt')
   assert.equal(ACTIONS.find(action => action.id === 'return').submits, 'prompt')
