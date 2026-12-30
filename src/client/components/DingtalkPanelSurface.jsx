@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
  * the inner panel carries the material and backing layers.
  */
 export function DingtalkPanelSurface({
-  wrapRef, placement, width, panelClassName, role, labelledBy, tabIndex, busy, children,
+  id, wrapRef, placement, width, panelClassName, role, labelledBy, tabIndex, busy, children,
 }) {
   const wrapStyle = {
     left: placement === undefined ? 0 : placement.left,
@@ -17,6 +17,7 @@ export function DingtalkPanelSurface({
   return createPortal(
     <div ref={wrapRef} className="ddc-panel-wrap" style={wrapStyle}>
       <div
+        id={id}
         className={`ddc-panel${panelClassName === undefined ? '' : ` ${panelClassName}`}`}
         data-menu-material="translucent"
         role={role}

@@ -11,12 +11,12 @@ import { PanelFailure } from './PanelFailure.jsx'
  * nothing; only activating the read card opens (and loads) the candidate list.
  */
 export function DingtalkMenuPanel({
-  t, wrapRef, placement, busy, feedback, onAction, onKeyDown,
+  t, panelId, wrapRef, placement, busy, feedback, onAction, onKeyDown,
 }) {
   const primary = ACTIONS.find(action => action.emphasis === 'primary')
   const finishing = ACTIONS.filter(action => action.emphasis !== 'primary')
   return (
-    <DingtalkPanelSurface wrapRef={wrapRef} placement={placement} width={PANEL_WIDTH}>
+    <DingtalkPanelSurface id={panelId} wrapRef={wrapRef} placement={placement} width={PANEL_WIDTH}>
       <div
         className="ddc-menu"
         role="menu"

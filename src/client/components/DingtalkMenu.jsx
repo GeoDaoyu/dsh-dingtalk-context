@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react'
 import { CANDIDATE_ROUTE, CLEAR_ROUTE } from '../../shared.js'
 import { COOLDOWN_MS } from '../constants.js'
 import { useDingtalkMenuPlacement } from '../hooks/useDingtalkMenuPlacement.js'
@@ -38,6 +38,7 @@ function candidateFailure(error) {
  * @param props - standard Session props, the Client context, and the copy.
  */
 export function DingtalkMenu({ t, ctx, sessionId }) {
+  const panelId = useId()
   const [open, setOpen] = useState(false)
   const [view, setView] = useState('actions')
   const [busy, setBusy] = useState(false)
@@ -437,6 +438,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
       aria-label={t('trigger')}
       aria-haspopup="menu"
       aria-expanded={open}
+      aria-controls={open ? panelId : undefined}
       aria-busy={busy || candidates.status === 'loading' || undefined}
       data-open={open ? '' : undefined}
       title={t('trigger.tooltip')}
@@ -457,6 +459,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
         ? (
           <DingtalkMenuPanel
             t={t}
+            panelId={panelId}
             wrapRef={wrapRef}
             placement={placement}
             busy={busy}
@@ -469,6 +472,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
           ? (
           <DingtalkCandidatesPanel
             t={t}
+            panelId={panelId}
             wrapRef={wrapRef}
             placement={placement}
             busy={busy}
@@ -484,6 +488,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
           : (
             <DingtalkClearPanel
               t={t}
+              panelId={panelId}
               wrapRef={wrapRef}
               placement={placement}
               busy={busy}

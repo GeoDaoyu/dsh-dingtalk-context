@@ -360,6 +360,7 @@ var import_react4 = require("react");
 var import_react_dom = require("react-dom");
 var import_jsx_runtime4 = require("react/jsx-runtime");
 function DingtalkPanelSurface({
+  id,
   wrapRef,
   placement,
   width,
@@ -380,6 +381,7 @@ function DingtalkPanelSurface({
     /* @__PURE__ */ (0, import_jsx_runtime4.jsx)("div", { ref: wrapRef, className: "ddc-panel-wrap", style: wrapStyle, children: /* @__PURE__ */ (0, import_jsx_runtime4.jsxs)(
       "div",
       {
+        id,
         className: `ddc-panel${panelClassName === void 0 ? "" : ` ${panelClassName}`}`,
         "data-menu-material": "translucent",
         role,
@@ -412,6 +414,7 @@ function PanelFailure({ failure, t }) {
 var import_jsx_runtime6 = require("react/jsx-runtime");
 function DingtalkCandidatesPanel({
   t,
+  panelId,
   wrapRef,
   placement,
   busy,
@@ -436,6 +439,7 @@ function DingtalkCandidatesPanel({
   return /* @__PURE__ */ (0, import_jsx_runtime6.jsxs)(
     DingtalkPanelSurface,
     {
+      id: panelId,
       wrapRef,
       placement,
       width: PICKER_WIDTH,
@@ -541,6 +545,7 @@ var import_react5 = require("react");
 var import_jsx_runtime7 = require("react/jsx-runtime");
 function DingtalkClearPanel({
   t,
+  panelId,
   wrapRef,
   placement,
   busy,
@@ -554,6 +559,7 @@ function DingtalkClearPanel({
   return /* @__PURE__ */ (0, import_jsx_runtime7.jsxs)(
     DingtalkPanelSurface,
     {
+      id: panelId,
       wrapRef,
       placement,
       width: CONFIRM_WIDTH,
@@ -646,6 +652,7 @@ function TrashGlyph() {
 var import_jsx_runtime9 = require("react/jsx-runtime");
 function DingtalkMenuPanel({
   t,
+  panelId,
   wrapRef,
   placement,
   busy,
@@ -655,7 +662,7 @@ function DingtalkMenuPanel({
 }) {
   const primary = ACTIONS.find((action) => action.emphasis === "primary");
   const finishing = ACTIONS.filter((action) => action.emphasis !== "primary");
-  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(DingtalkPanelSurface, { wrapRef, placement, width: PANEL_WIDTH, children: [
+  return /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(DingtalkPanelSurface, { id: panelId, wrapRef, placement, width: PANEL_WIDTH, children: [
     /* @__PURE__ */ (0, import_jsx_runtime9.jsxs)(
       "div",
       {
@@ -730,6 +737,7 @@ function candidateFailure(error) {
   };
 }
 function DingtalkMenu({ t, ctx, sessionId }) {
+  const panelId = (0, import_react6.useId)();
   const [open, setOpen] = (0, import_react6.useState)(false);
   const [view, setView] = (0, import_react6.useState)("actions");
   const [busy, setBusy] = (0, import_react6.useState)(false);
@@ -1104,6 +1112,7 @@ function DingtalkMenu({ t, ctx, sessionId }) {
       "aria-label": t("trigger"),
       "aria-haspopup": "menu",
       "aria-expanded": open,
+      "aria-controls": open ? panelId : void 0,
       "aria-busy": busy || candidates.status === "loading" || void 0,
       "data-open": open ? "" : void 0,
       title: t("trigger.tooltip"),
@@ -1122,6 +1131,7 @@ function DingtalkMenu({ t, ctx, sessionId }) {
       DingtalkMenuPanel,
       {
         t,
+        panelId,
         wrapRef,
         placement,
         busy,
@@ -1133,6 +1143,7 @@ function DingtalkMenu({ t, ctx, sessionId }) {
       DingtalkCandidatesPanel,
       {
         t,
+        panelId,
         wrapRef,
         placement,
         busy,
@@ -1148,6 +1159,7 @@ function DingtalkMenu({ t, ctx, sessionId }) {
       DingtalkClearPanel,
       {
         t,
+        panelId,
         wrapRef,
         placement,
         busy,

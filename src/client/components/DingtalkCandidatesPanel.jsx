@@ -10,7 +10,7 @@ import { PanelFailure } from './PanelFailure.jsx'
  * multi-selectable, with loading, empty, and failure states in place.
  */
 export function DingtalkCandidatesPanel({
-  t, wrapRef, placement, busy, candidates, selected, feedback,
+  t, panelId, wrapRef, placement, busy, candidates, selected, feedback,
   onToggle, onRefresh, onBack, onConfirm,
 }) {
   const titleId = useId()
@@ -26,6 +26,7 @@ export function DingtalkCandidatesPanel({
 
   return (
     <DingtalkPanelSurface
+      id={panelId}
       wrapRef={wrapRef}
       placement={placement}
       width={PICKER_WIDTH}

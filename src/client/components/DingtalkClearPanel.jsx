@@ -9,12 +9,13 @@ import { PanelFailure } from './PanelFailure.jsx'
  * is checked, and the safe action receives initial focus.
  */
 export function DingtalkClearPanel({
-  t, wrapRef, placement, busy, acknowledged, feedback,
+  t, panelId, wrapRef, placement, busy, acknowledged, feedback,
   onAcknowledgedChange, onCancel, onConfirm,
 }) {
   const titleId = useId()
   return (
     <DingtalkPanelSurface
+      id={panelId}
       wrapRef={wrapRef}
       placement={placement}
       width={CONFIRM_WIDTH}
