@@ -31,7 +31,6 @@ for (const language of ['zh', 'en']) {
       assert.equal(typeof value, 'string', `${language}.${key}`)
       assert.notEqual(value.trim(), '', `${language}.${key}`)
     }
-    assert.equal(typeof messages[language].finish, 'string', `${language}.finish`)
   })
 
   test(`${language} names every candidate kind`, () => {

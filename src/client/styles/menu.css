@@ -150,18 +150,10 @@
   display: flex;
   flex: none;
   flex-direction: column;
+  justify-content: center;
   width: 150px;
-  padding: 3px 0 0 6px;
+  padding: 0 0 0 6px;
   border-left: 1px solid var(--dsw-alias-border-l2);
-}
-.ddc-finish-title {
-  padding: 1px 7px 6px;
-  color: var(--dsw-alias-label-tertiary);
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 14px;
-  letter-spacing: 0.02em;
-  white-space: nowrap;
 }
 .ddc-finish-item {
   flex: none;
@@ -205,9 +197,6 @@
     padding: 6px 0 0;
     border-top: 1px solid var(--dsw-alias-border-l2);
     border-left: 0;
-  }
-  .ddc-finish-title {
-    padding: 0 7px 4px;
   }
   .ddc-finish-item {
     min-height: 36px;

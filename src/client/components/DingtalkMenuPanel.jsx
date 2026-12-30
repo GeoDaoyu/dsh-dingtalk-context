@@ -43,8 +43,7 @@ export function DingtalkMenuPanel({
           </span>
           <span className="ddc-read-arrow"><ArrowRightGlyph /></span>
         </button>
-        <div className="ddc-finish" role="group" aria-label={t('finish')}>
-          <div className="ddc-finish-title">{t('finish')}</div>
+        <div className="ddc-finish">
           {finishing.map(action => (
             <button
               key={action.id}
