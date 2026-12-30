@@ -1,12 +1,15 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { CANDIDATE_ROUTE } from '../../shared.js'
+import { CANDIDATE_ROUTE, CLEAR_ROUTE } from '../../shared.js'
 import { COOLDOWN_MS } from '../constants.js'
 import { useDingtalkMenuPlacement } from '../hooks/useDingtalkMenuPlacement.js'
 import { candidateErrorKey, normalizeCandidates } from '../lib/candidates.js'
+import { clearFailure } from '../lib/clear.js'
 import { failureText } from '../lib/errors.js'
 import { buildReadPrompt } from '../lib/readPrompt.js'
+import { writeClearReport } from '../report.js'
 import { ContextGlyph } from './ContextGlyph.jsx'
 import { DingtalkCandidatesPanel } from './DingtalkCandidatesPanel.jsx'
+import { DingtalkClearPanel } from './DingtalkClearPanel.jsx'
 import { DingtalkMenuPanel } from './DingtalkMenuPanel.jsx'
 
 const IDLE_CANDIDATES = { status: 'idle', items: [], partial: false, error: undefined }
@@ -40,6 +43,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
   const [feedback, setFeedback] = useState(undefined)
   const [candidates, setCandidates] = useState(IDLE_CANDIDATES)
   const [selected, setSelected] = useState(() => new Set())
+  const [clearAcknowledged, setClearAcknowledged] = useState(false)
   const triggerRef = useRef(null)
   const wrapRef = useRef(null)
   const focusViewRef = useRef(undefined)
@@ -63,6 +67,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     setView('actions')
     setCandidates(IDLE_CANDIDATES)
     setSelected(new Set())
+    setClearAcknowledged(false)
     focusViewRef.current = undefined
     focusLastRef.current = false
     setFeedback(undefined)
@@ -79,6 +84,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
 
   useEffect(() => () => {
     loadRequestRef.current += 1
+    requestRef.current += 1
     abortRef.current?.abort()
   }, [])
 
@@ -93,15 +99,28 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
       if (dialog !== null) dialog.focus()
       return
     }
+    if (view === 'clear') {
+      const cancel = wrap.querySelector('.ddc-clear-cancel')
+      if (cancel !== null) cancel.focus()
+      return
+    }
     const items = menuItems(wrap)
     const target = focusLastRef.current ? items[items.length - 1] : items[0]
     focusLastRef.current = false
     if (target !== undefined) target.focus()
   }, [open, view, placement])
 
+  // A failed clear keeps the dialog open and puts focus back on retry.
+  useEffect(() => {
+    if (!open || view !== 'clear' || busy || feedback === undefined) return
+    const confirm = wrapRef.current?.querySelector('.ddc-button--primary')
+    if (confirm instanceof HTMLElement && !confirm.disabled) confirm.focus()
+  }, [open, view, busy, feedback])
+
   useEffect(() => {
     if (!open) return undefined
     const onDown = (event) => {
+      if (busy || pending.current) return
       const target = event.target
       if (triggerRef.current !== null && triggerRef.current.contains(target)) return
       if (wrapRef.current !== null && wrapRef.current.contains(target)) return
@@ -109,6 +128,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     }
     const onKeyDown = (event) => {
       if (event.key !== 'Escape') return
+      if (busy || pending.current) return
       event.stopPropagation()
       close(true)
     }
@@ -118,7 +138,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
       document.removeEventListener('pointerdown', onDown, true)
       document.removeEventListener('keydown', onKeyDown, true)
     }
-  }, [open, close])
+  }, [open, busy, close])
 
   const sendPrompt = (text) => {
     const now = Date.now()
@@ -247,9 +267,68 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     sendPrompt(buildReadPrompt(t, items))
   }
 
+  const clearGroup = () => {
+    if (busy || pending.current || !clearAcknowledged) return
+    pending.current = true
+    const requestId = ++requestRef.current
+    setBusy(true)
+    setFeedback(undefined)
+    fetch(CLEAR_ROUTE, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify({ confirm: true }),
+    }).then(async (response) => {
+      let body
+      try {
+        body = await response.json()
+      } catch {
+        body = undefined
+      }
+      if (!response.ok) {
+        const error = new Error('clear request failed')
+        error.code = body?.error?.code
+        error.detail = body?.error?.detail ?? body?.error?.message
+        error.expected = true
+        throw error
+      }
+      if (body?.ok !== true) {
+        const error = new Error('clear response was not confirmed')
+        error.code = 'invalid-response'
+        error.expected = true
+        throw error
+      }
+      if (requestRef.current !== requestId) return
+      writeClearReport(sessionId, { at: Date.now() })
+      if (openRef.current) close(true)
+    }).catch((error) => {
+      if (requestRef.current !== requestId) return
+      if (openRef.current) setFeedback(clearFailure(error))
+    }).finally(() => {
+      if (requestRef.current !== requestId) return
+      pending.current = false
+      setBusy(false)
+    })
+  }
+
+  const openClear = () => {
+    if (busy || pending.current) return
+    setFeedback(undefined)
+    setClearAcknowledged(false)
+    setView('clear')
+  }
+
+  const cancelClear = () => {
+    if (busy || pending.current) return
+    close(true)
+  }
+
   const onAction = (action) => {
     if (action.id === 'read') {
       openCandidates()
+      return
+    }
+    if (action.id === 'clear') {
+      openClear()
       return
     }
     if (busy || pending.current) return
@@ -288,7 +367,11 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
   }
 
   const toggle = () => {
-    if (open) { close(false); return }
+    if (open) {
+      if (busy || pending.current) return
+      close(false)
+      return
+    }
     focusLastRef.current = false
     setFeedback(undefined)
     setOpen(true)
@@ -302,12 +385,18 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
       if (dialog !== null) dialog.focus()
       return
     }
+    if (view === 'clear') {
+      const cancel = wrap.querySelector('.ddc-clear-cancel')
+      if (cancel !== null) cancel.focus()
+      return
+    }
     const items = menuItems(wrap)
     const target = last ? items[items.length - 1] : items[0]
     if (target !== undefined) target.focus()
   }
 
   const onTriggerKeyDown = (event) => {
+    if (busy || pending.current) return
     if (open && event.key === 'Tab') {
       event.preventDefault()
       if (event.shiftKey) {
@@ -365,7 +454,8 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
             onKeyDown={onPanelKeyDown}
           />
         )
-        : (
+        : view === 'candidates'
+          ? (
           <DingtalkCandidatesPanel
             t={t}
             wrapRef={wrapRef}
@@ -379,7 +469,20 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
             onBack={backToActions}
             onConfirm={confirmSelection}
           />
-        )}
+          )
+          : (
+            <DingtalkClearPanel
+              t={t}
+              wrapRef={wrapRef}
+              placement={placement}
+              busy={busy}
+              acknowledged={clearAcknowledged}
+              feedback={feedback}
+              onAcknowledgedChange={setClearAcknowledged}
+              onCancel={cancelClear}
+              onConfirm={clearGroup}
+            />
+          )}
     </>
   )
 }

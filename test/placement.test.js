@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { PANEL_WIDTH } from '../src/client/constants.js'
 import { placeDingtalkMenu } from '../src/client/lib/placement.js'
 
 const viewport = { width: 800, height: 600 }
@@ -17,7 +18,7 @@ test('opens below when only below has room', () => {
 
 test('clamps the left edge inside the viewport margin', () => {
   const trigger = { left: 700, top: 500, bottom: 528 }
-  assert.equal(placeDingtalkMenu(trigger, panelHeight, viewport).left, 552)
+  assert.equal(placeDingtalkMenu(trigger, panelHeight, viewport).left, 800 - 12 - PANEL_WIDTH)
 })
 
 test('clamps the left edge for a wider candidate panel', () => {

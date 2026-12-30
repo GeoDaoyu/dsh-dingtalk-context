@@ -3,18 +3,7 @@ import { GROUP_NAME } from '../../shared.js'
 import { PICKER_WIDTH } from '../constants.js'
 import { formatCandidateTime } from '../lib/candidates.js'
 import { DingtalkPanelSurface } from './DingtalkPanelSurface.jsx'
-
-function Failure({ failure, t }) {
-  if (failure === undefined) return null
-  return (
-    <div className="ddc-error" role="alert">
-      <span>{t(failure.messageKey)}</span>
-      {failure.detail === undefined || failure.detail === ''
-        ? null
-        : <span className="ddc-error-detail">{failure.detail}</span>}
-    </div>
-  )
-}
+import { PanelFailure } from './PanelFailure.jsx'
 
 /**
  * The anchored candidate dialog: recent messages from the fixed group,
@@ -65,7 +54,7 @@ export function DingtalkCandidatesPanel({
         {loading
           ? <div className="ddc-status" role="status">{t('picker.loading')}</div>
           : null}
-        {failed ? <Failure failure={candidates.error} t={t} /> : null}
+        {failed ? <PanelFailure failure={candidates.error} t={t} /> : null}
         {ready && candidates.partial === true
           ? <div className="ddc-note" role="status">{t('picker.partial')}</div>
           : null}
@@ -115,7 +104,7 @@ export function DingtalkCandidatesPanel({
       </div>
       {sending
         ? <div className="ddc-status" role="status">{t('sending')}</div>
-        : <Failure failure={feedback} t={t} />}
+        : <PanelFailure failure={feedback} t={t} />}
       <div className="ddc-picker-footer">
         <button
           type="button"

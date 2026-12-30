@@ -358,7 +358,7 @@ function failure(code, detail) {
   return clean === '' ? { ok: false, code } : { ok: false, code, detail: clean }
 }
 
-async function classifyCommandFailure(executable, result, runner) {
+export async function classifyCommandFailure(executable, result, runner) {
   const error = errorFromText(result.stderr, result.stdout)
   if (isChatResolutionFailure(error)) return failure('group-missing', error.message)
   if (result.exitCode === null) return failure('dws-failed', error.message || result.message)

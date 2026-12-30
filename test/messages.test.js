@@ -1,17 +1,27 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { ACTIONS } from '../src/client/actions.js'
 import { messages } from '../src/client/messages.js'
 import { GROUP_NAME, MESSAGE_KINDS } from '../src/shared.js'
 
 for (const language of ['zh', 'en']) {
-  test(`${language} has label, hint, and prompt for every action`, () => {
+  test(`${language} has the copy each action renders`, () => {
     const copy = messages[language]
-    for (const { id } of ACTIONS) {
-      for (const suffix of ['', '.hint', '.prompt']) {
-        const key = `${id}${suffix}`
+    for (const action of ACTIONS) {
+      assert.equal(typeof copy[action.id], 'string', `${language}.${action.id}`)
+      assert.notEqual(copy[action.id].trim(), '', `${language}.${action.id}`)
+      if (action.hint === true) {
+        const key = `${action.id}.hint`
         assert.equal(typeof copy[key], 'string', `${language}.${key}`)
         assert.notEqual(copy[key].trim(), '', `${language}.${key}`)
+      }
+      if (action.submits === 'prompt') {
+        const key = `${action.id}.prompt`
+        assert.equal(typeof copy[key], 'string', `${language}.${key}`)
+        assert.notEqual(copy[key].trim(), '', `${language}.${key}`)
+      } else {
+        assert.equal(copy[`${action.id}.prompt`], undefined, `${language}.${action.id} is not a prompt`)
       }
     }
   })
@@ -34,9 +44,28 @@ for (const language of ['zh', 'en']) {
   test(`${language} prompts name the fixed group`, () => {
     assert.ok(messages[language]['read.prompt'].includes(GROUP_NAME))
     assert.ok(messages[language]['return.prompt'].includes(GROUP_NAME))
+    assert.ok(messages[language]['clear.body'].includes(GROUP_NAME))
   })
 }
 
 test('both languages define the same dictionary keys', () => {
   assert.deepEqual(Object.keys(messages.en).sort(), Object.keys(messages.zh).sort())
+})
+
+test('the menu leads with reading and keeps the other two actions secondary', () => {
+  assert.deepEqual(ACTIONS.map(action => [action.id, action.emphasis]), [
+    ['read', 'primary'],
+    ['return', 'secondary'],
+    ['clear', 'quiet'],
+  ])
+  assert.equal(ACTIONS.find(action => action.id === 'read').submits, 'prompt')
+  assert.equal(ACTIONS.find(action => action.id === 'return').submits, 'prompt')
+  assert.equal(ACTIONS.find(action => action.id === 'clear').submits, 'clear')
+})
+
+test('the fixed group is named in both plugin descriptions and READMEs', () => {
+  for (const file of ['package.json', 'locale/zh.json', 'locale/en.json', 'README.md', 'README.en.md']) {
+    const text = readFileSync(new URL(`../${file}`, import.meta.url), 'utf8')
+    assert.ok(text.includes(GROUP_NAME), file)
+  }
 })
