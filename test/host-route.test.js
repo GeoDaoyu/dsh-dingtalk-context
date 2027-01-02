@@ -172,6 +172,17 @@ test('clear handler returns the confirmed result without caching', async () => {
   assert.equal(calls, 1)
 })
 
+test('clear handler reports an already empty success distinctly', async () => {
+  const handler = clearHandler(async () => ({
+    ok: true,
+    value: { group: 'DSH 任务上下文', empty: true },
+  }))
+  const response = await invoke(handler, makeRequest())
+  assert.equal(response.status, 200)
+  assert.equal(response.body.ok, true)
+  assert.equal(response.body.empty, true)
+})
+
 test('clear handler exposes clear failures and unexpected errors', async () => {
   const failed = await invoke(clearHandler(async () => ({
     ok: false,

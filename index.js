@@ -142,6 +142,7 @@ export function clearHandler(clear = clearMessages, warn = () => {}) {
       ok: true,
       group: result.value?.group ?? GROUP_NAME,
       clearedAt: new Date().toISOString(),
+      ...(result.value?.empty === true ? { empty: true } : {}),
     })
   }
 }

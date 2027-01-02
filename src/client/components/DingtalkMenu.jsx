@@ -298,7 +298,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
         throw error
       }
       if (requestRef.current !== requestId) return
-      writeClearReport(sessionId, { at: Date.now() })
+      writeClearReport(sessionId, { at: Date.now(), empty: body?.empty === true })
       if (openRef.current) close(true)
     }).catch((error) => {
       if (requestRef.current !== requestId) return

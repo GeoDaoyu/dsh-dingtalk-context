@@ -48,7 +48,7 @@ Refresh the page after installing. The glyph and label appear in the composer to
 
 It works in new and existing conversations. None of the three actions passes through the composer, so the draft, references, and attachments stay unchanged. Expanding the panel, opening the candidate list or the clear confirmation, or dismissing them costs no model turn. "Add as context" and "Send conclusion" each send a message and cost one model turn; a click while the agent is working queues the message. "Clear records" calls the clear endpoint directly, uses no model turn, and does not clear DSH conversations.
 
-Opening the clear confirmation sends no request. While the clear runs, the panel stays open with a status line and ignores Escape, outside clicks, and repeat clicks. Success closes it and returns to the conversation; a failure stays in place with a reason and a retry control.
+Opening the clear confirmation sends no request. While the clear runs, the panel stays open with a status line and ignores Escape, outside clicks, and repeat clicks. Success closes it and returns to the conversation; a failure stays in place with a reason and a retry control. If the group chat history is already empty, clearing again reports that it was already empty instead of showing an error.
 
 ## Change the copy
 

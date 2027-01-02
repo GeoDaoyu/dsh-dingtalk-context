@@ -24,14 +24,14 @@ export function ClearReportBar({ t, sessionId }) {
 
   if (report === undefined || expired) return null
 
+  const empty = report.empty === true
   return (
     <div className="ddc-clear-dock">
       <div className="ddc-clear-bar" role="status">
         <span className="ddc-clear-bar-icon">
           <CheckGlyph />
         </span>
-        <span className="ddc-clear-bar-label">{t('clear.success')}</span>
-        <span className="ddc-clear-bar-note">{t('clear.successHint')}</span>
+        <span className="ddc-clear-bar-label">{t(empty ? 'clear.empty' : 'clear.success')}</span>
         <button
           type="button"
           className="ddc-clear-dismiss"
