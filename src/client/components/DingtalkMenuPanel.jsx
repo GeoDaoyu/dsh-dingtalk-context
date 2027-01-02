@@ -2,7 +2,7 @@ import { ACTIONS } from '../actions.js'
 import { PANEL_WIDTH } from '../constants.js'
 import { ContextGlyph } from './ContextGlyph.jsx'
 import { DingtalkPanelSurface } from './DingtalkPanelSurface.jsx'
-import { ArrowRightGlyph, ReturnGlyph, TrashGlyph } from './MenuGlyphs.jsx'
+import { ReturnGlyph, TrashGlyph } from './MenuGlyphs.jsx'
 import { PanelFailure } from './PanelFailure.jsx'
 
 /**
@@ -41,7 +41,6 @@ export function DingtalkMenuPanel({
               {t('picker.window')}
             </span>
           </span>
-          <span className="ddc-read-arrow"><ArrowRightGlyph /></span>
         </button>
         <div className="ddc-finish">
           {finishing.map(action => (

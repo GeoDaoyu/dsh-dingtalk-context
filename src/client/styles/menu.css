@@ -99,21 +99,6 @@
   font-size: 11px;
   line-height: 16px;
 }
-.ddc-read-arrow {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  width: 22px;
-  height: 22px;
-  margin-left: 2px;
-  border-radius: var(--dsw-radius-xl);
-  background: color-mix(in srgb, var(--dsw-alias-label-primary-foreground) 15%, transparent);
-}
-.ddc-read-arrow > svg {
-  width: 12px;
-  height: 12px;
-}
 .ddc-read-meta {
   display: inline-flex;
   align-self: flex-start;

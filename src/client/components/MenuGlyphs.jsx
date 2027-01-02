@@ -17,14 +17,6 @@ function Glyph({ children }) {
   )
 }
 
-export function ArrowRightGlyph() {
-  return (
-    <Glyph>
-      <path d="M3.2 8H12.8M8.8 4L12.8 8L8.8 12" />
-    </Glyph>
-  )
-}
-
 export function ReturnGlyph() {
   return (
     <Glyph>
