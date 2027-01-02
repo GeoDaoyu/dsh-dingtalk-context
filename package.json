@@ -1,6 +1,6 @@
 {
   "name": "dsh-dingtalk-context",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "description": "A \"DingTalk context\" menu in the DSH composer: read recent messages from the DingTalk group DSH 任务上下文 as context, send this conversation's conclusion there, or clear your own chat history in the group after confirmation.",
   "type": "module",
   "icon": "icon.svg",
