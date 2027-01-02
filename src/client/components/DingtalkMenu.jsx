@@ -45,7 +45,6 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
   const [feedback, setFeedback] = useState(undefined)
   const [candidates, setCandidates] = useState(IDLE_CANDIDATES)
   const [selected, setSelected] = useState(() => new Set())
-  const [clearAcknowledged, setClearAcknowledged] = useState(false)
   const triggerRef = useRef(null)
   const wrapRef = useRef(null)
   const focusViewRef = useRef(undefined)
@@ -69,7 +68,6 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
     setView('actions')
     setCandidates(IDLE_CANDIDATES)
     setSelected(new Set())
-    setClearAcknowledged(false)
     focusViewRef.current = undefined
     focusLastRef.current = false
     setFeedback(undefined)
@@ -270,7 +268,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
   }
 
   const clearGroup = () => {
-    if (busy || pending.current || !clearAcknowledged) return
+    if (busy || pending.current) return
     pending.current = true
     const requestId = ++requestRef.current
     setBusy(true)
@@ -315,7 +313,6 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
   const openClear = () => {
     if (busy || pending.current) return
     setFeedback(undefined)
-    setClearAcknowledged(false)
     setView('clear')
   }
 
@@ -492,9 +489,7 @@ export function DingtalkMenu({ t, ctx, sessionId }) {
               wrapRef={wrapRef}
               placement={placement}
               busy={busy}
-              acknowledged={clearAcknowledged}
               feedback={feedback}
-              onAcknowledgedChange={setClearAcknowledged}
               onCancel={cancelClear}
               onConfirm={clearGroup}
             />

@@ -5,12 +5,11 @@ import { PanelFailure } from './PanelFailure.jsx'
 
 /**
  * The confirmation for the irreversible clear action. Opening it never sends
- * a request; the primary action stays unavailable until the acknowledgement
- * is checked, and the safe action receives initial focus.
+ * a request; the safe action receives initial focus and only the primary
+ * action triggers the clear.
  */
 export function DingtalkClearPanel({
-  t, panelId, wrapRef, placement, busy, acknowledged, feedback,
-  onAcknowledgedChange, onCancel, onConfirm,
+  t, panelId, wrapRef, placement, busy, feedback, onCancel, onConfirm,
 }) {
   const titleId = useId()
   return (
@@ -26,15 +25,6 @@ export function DingtalkClearPanel({
     >
       <div className="ddc-clear-title" id={titleId}>{t('clear.title')}</div>
       <p className="ddc-clear-body">{t('clear.body')}</p>
-      <label className="ddc-clear-ack">
-        <input
-          type="checkbox"
-          checked={acknowledged}
-          disabled={busy}
-          onChange={(event) => { onAcknowledgedChange(event.target.checked) }}
-        />
-        <span>{t('clear.ack')}</span>
-      </label>
       {busy
         ? <div className="ddc-status" role="status">{t('clear.busy')}</div>
         : <PanelFailure failure={feedback} t={t} />}
@@ -50,7 +40,7 @@ export function DingtalkClearPanel({
         <button
           type="button"
           className="ddc-button ddc-button--primary"
-          disabled={busy || !acknowledged}
+          disabled={busy}
           onClick={onConfirm}
         >
           {t('clear.confirm')}
